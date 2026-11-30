@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevlueur",
+  "appName": "KEVLUEUR",
+  "webDir": "dist",
+  "backgroundColor": "#0a1122",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#0a1122",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

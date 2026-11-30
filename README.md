@@ -18,6 +18,21 @@ Un étang de nuit pavé de tuiles hexagonales en verre. Touchez une tuile pour l
 
 Chaque bassin est soluble **par pure déduction** (aucun essai à l'aveugle) : c'est vérifié par le solveur dans les tests.
 
+## Appli Android
+
+L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevlueur/releases/latest/download/kevlueur.apk> (l'ouvrir, puis autoriser l'installation).
+
+- Plein écran, écran toujours allumé, icône et écran de démarrage tirés du jeu lui-même (un bassin de lumière).
+- Bouton retour :
+  - il referme d'abord la carte affichée (leçon, bassin réussi, confirmation) ;
+  - dans un bassin, il en sort vers la liste des bassins (la position des tuiles est gardée) ;
+  - les bassins ramènent aux jardins, les jardins et les réglages au titre ;
+  - au titre, il quitte l'appli.
+- Quand l'appli passe derrière, le son se coupe et la progression est enregistrée.
+- Tout est embarqué, polices comprises : l'appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : bassins résolus en touchant les tuiles, bouton retour, arrière-plan, paysage) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Technique
 
 - TypeScript strict, Vite, rendu Canvas 2D avec couche statique pré-rendue et qualité adaptative (mobile).
