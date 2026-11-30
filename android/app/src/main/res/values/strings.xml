@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KEVLUEUR</string>
+    <string name="title_activity_main">KEVLUEUR</string>
+    <string name="package_name">dev.kevin.kevlueur</string>
+    <string name="custom_url_scheme">dev.kevin.kevlueur</string>
+</resources>

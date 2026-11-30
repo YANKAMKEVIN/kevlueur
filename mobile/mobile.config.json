@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = une capture du jeu lui-même (un bassin résolu du deuxième jardin, mobile/source-icone.png). appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "mobile/source-icone.png",
+    "backgroundCrop": { "left": 520, "top": 250, "width": 860, "height": 860 },
+    "color": "#0a1122"
+  }
+}

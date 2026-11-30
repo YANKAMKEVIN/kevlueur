@@ -1,6 +1,14 @@
 /**
  * Point d'entrée : relie la sauvegarde, les écrans, le rendu et le son.
  */
+// Polices embarquées (l'appli Android marche hors ligne).
+import '@fontsource/fraunces/300.css';
+import '@fontsource/fraunces/400-italic.css';
+import '@fontsource/fraunces/500.css';
+import '@fontsource/fraunces/600.css';
+import '@fontsource/figtree/400.css';
+import '@fontsource/figtree/500.css';
+import '@fontsource/figtree/600.css';
 import './ui/style.css';
 import { Sound } from './audio/audio';
 import { CHAPTERS, buildInfinite, buildLevel, levelId, parseLevelId } from './gen/levels';
@@ -12,6 +20,8 @@ import { type SaveData, browserKV, freshSave, load, store } from './save/save';
 import { solve } from './solver/solver';
 import { basinsScreen, confirmCard, gameHud, gardensScreen, lessonCard, settingsScreen, titleScreen, winCard } from './ui/screens';
 import { verseFor } from './ui/verses';
+import { initNatif } from './native/natif';
+import type { ActionRetour, EtatRetour } from './native/retour';
 
 type Current = { kind: 'level'; chapter: number; level: number } | { kind: 'infinite'; n: number };
 type Screen = 'title' | 'gardens' | 'basins' | 'settings' | 'game';
@@ -440,6 +450,27 @@ class App {
     }
   }
 
+  // ——— Appli Android (voir native/retour.ts) ———
+
+  etatRetour(): EtatRetour {
+    return { ecran: this.screen, fenetre: this.overlay };
+  }
+
+  retour(a: Exclude<ActionRetour, 'quitter'>) {
+    if (a === 'fenetre') {
+      const o = this.overlay;
+      return this.action(o === 'win' ? 'after-win' : o === 'confirm' ? 'confirm-no' : 'close-lesson');
+    }
+    if (a === 'partie') return this.action('leave');
+    this.action(a === 'jardins' ? 'gardens' : 'title');
+  }
+
+  /** L'appli passe derrière (true) ou revient (false) : son coupé, progression enregistrée. */
+  veille(active: boolean) {
+    this.sound.suspend(active);
+    if (active) this.persist();
+  }
+
   // ——— Outils pour le parcours automatisé (jamais la solution enregistrée) ———
 
   debug() {
@@ -474,4 +505,5 @@ class App {
 }
 
 const app = new App();
+initNatif(app);
 (window as unknown as { __kevlueur: ReturnType<App['debug']> }).__kevlueur = app.debug();
