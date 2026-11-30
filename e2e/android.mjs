@@ -102,7 +102,8 @@ try {
   await page.evaluate(() => localStorage.removeItem('kevlueur.save'));
   await homeAndBack();
   await sleep(1500);
-  const sauve = await page.evaluate(() => { try { return JSON.stringify(JSON.parse(localStorage.getItem('kevlueur.save') || 'null')).includes('"progress"'); } catch { return false; } });
+  // Sauvegarde : une enveloppe { v, data } dont data est la progression encodée en JSON.
+  const sauve = await page.evaluate((lvl) => { try { const env = JSON.parse(localStorage.getItem('kevlueur.save') || 'null'); return Array.isArray(JSON.parse(env.data).progress[lvl]); } catch { return false; } }, id2);
   if (!check(sauve && (await ecran(page)) === 'game', `après un passage en arrière-plan : progression enregistrée (${sauve}), bassin toujours ouvert`)) await diag('après accueil');
 
   // Paysage (téléphone tenu à l'horizontale) : bassin entier, commandes visibles.
