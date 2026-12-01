@@ -1,0 +1,36 @@
+/** Outils pour le parcours automatisé (jamais la solution enregistrée). */
+import type { SaveData } from '../save/save';
+import { solve } from '../solver/solver';
+import type { App } from './app';
+
+export function debugHooks(app: App, bot: boolean) {
+  return {
+    screen: () => app.screen,
+    overlay: () => app.overlay,
+    /** Tuile désignée par la main fantôme, ou -1. */
+    coach: () => app.coach,
+    levelId: () => app.currentId,
+    solved: () => app.session?.solved ?? false,
+    bloomed: () => app.session?.evaluation.bloomed ?? 0,
+    save: () => JSON.parse(JSON.stringify(app.save)) as SaveData,
+    tiles: () => {
+      const s = app.session;
+      if (!s) return [];
+      const rect = app.renderer.canvas.getBoundingClientRect();
+      return s.puzzle.tiles.map((t, i) => {
+        const p = app.renderer.tileCenter(i);
+        return { i, x: rect.left + p.x, y: rect.top + p.y, kind: t.kind, canRotate: s.board.canRotate(i) };
+      });
+    },
+    tileSize: () => app.renderer.tileSize,
+    /** Ouvre un bassin (parcours automatisé uniquement). */
+    open: (chapter: number, level: number) => (bot ? app.openLevel(chapter, level, true) : undefined),
+    /** Plan d'appuis calculé par le solveur à partir des tuiles visibles. */
+    plan: (): [number, number][] => {
+      const s = app.session;
+      if (!s) return [];
+      const res = solve(s.board);
+      return res.rotations ? [...s.tapsToReach(res.rotations)] : [];
+    },
+  };
+}

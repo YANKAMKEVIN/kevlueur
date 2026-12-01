@@ -53,9 +53,9 @@ open ios/App/App.xcodeproj
 ## Technique
 
 - TypeScript strict, Vite, rendu Canvas 2D avec couche statique pré-rendue et qualité adaptative (mobile).
-- `src/core` modèle et évaluation de la lumière · `src/gen` générateur et recettes des 60 bassins · `src/solver` solveur par propagation de contraintes · `src/game` partie et progression · `src/save` sauvegarde · `src/render` rendu · `src/audio` sons · `src/ui` écrans.
+- `src/core` modèle et évaluation de la lumière · `src/gen` générateur et recettes des 60 bassins · `src/solver` solveur par propagation de contraintes · `src/game` partie et progression · `src/save` sauvegarde · `src/render` rendu · `src/audio` sons · `src/ui` écrans · `src/app` application (écrans reliés au jeu, entrées, boutons). Un test d'architecture refuse tout fichier de plus de 400 lignes.
 - **Sauvegarde versionnée** : enveloppe `{v, sum, data}` avec somme de contrôle, copie de secours, migrations (v1 → v2), validation stricte.
-- **Tests** : `npm test` (Vitest, 129 tests dont les 60 bassins et 100 bassins infinis résolus par le solveur, le premier geste, les mots de la carte de réussite et la palette simulée en daltonisme, écart ΔE d'au moins 10).
+- **Tests** : `npm test` (Vitest, 131 tests dont les 60 bassins et 100 bassins infinis résolus par le solveur, le premier geste, les mots de la carte de réussite et la palette simulée en daltonisme, écart ΔE d'au moins 10).
 - **Parcours complet** : `npm run build && npm run e2e`. Un bot joue les 60 bassins dans Chromium en tapant sur les tuiles (le plan vient du solveur, qui ne lit que ce qui est affiché), puis vérifie le jardin infini, la reprise, la copie de secours et le jeu tactile sur iPhone. Il mesure aussi la grille « top 10 mobile » : premier geste en moins de 10 s et un seul écran avant de jouer, bouton principal d'au moins 240 × 52 px entre 72 et 79 % de la hauteur, main fantôme sur la bonne tuile, carte de réussite en file, aucun toucher sans effet, contrastes d'au moins 4,5:1.
 - **CI bloquante** (`.github/workflows/ci.yml`) : types, lint, tests, build, parcours navigateur, puis déploiement GitHub Pages.
 

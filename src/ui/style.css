@@ -93,6 +93,12 @@ input:focus-visible {
   pointer-events: auto;
 }
 
+/* La main fantôme et la consigne ne prennent jamais le toucher destiné au bassin. */
+.screen.passthrough > .coach-hand,
+.screen.passthrough > .hud-tip {
+  pointer-events: none;
+}
+
 @keyframes fade {
   from {
     opacity: 0;

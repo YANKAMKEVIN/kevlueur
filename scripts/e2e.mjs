@@ -103,6 +103,8 @@ async function grille(page, t0) {
   const cible = await page.evaluate(() => window.__kevlueur.tiles()[window.__kevlueur.coach()]);
   const rayon = await page.evaluate(() => window.__kevlueur.tileSize());
   check(Math.hypot(main.x + main.width / 2 - cible.x, main.y + main.height / 2 - cible.y) < rayon * 1.2, 'la main fantôme désigne la tuile à tourner');
+  const dessous = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [main.x + main.width / 2, main.y + main.height / 2]);
+  check(dessous === 'CANVAS', 'la main laisse passer le toucher jusqu’au bassin');
   await lisible(page, ['.hud-tip', '.tool'], NUIT, 'premier bassin');
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(OUT, '22_mobile_premier_geste.png') });
