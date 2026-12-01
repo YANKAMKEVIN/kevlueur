@@ -4,7 +4,7 @@ export type ActionRetour = 'quitter' | 'fenetre' | 'partie' | 'jardins' | 'titre
 /** Ce que voit le joueur au moment d'appuyer sur retour. */
 export interface EtatRetour {
   ecran: 'title' | 'gardens' | 'basins' | 'settings' | 'game';
-  /** Carte affichée par-dessus (leçon, bassin réussi, confirmation), sinon null. */
+  /** Carte affichée par-dessus (bassin réussi, confirmation), sinon null. */
   fenetre: string | null;
 }
 

@@ -20,11 +20,11 @@ export interface LightInfo {
 export const LIGHTS: Record<number, LightInfo> = {
   0: { name: 'obscurité', hex: '#1b2238', glyph: '' },
   1: { name: 'corail', hex: '#ff8a78', glyph: '▲' },
-  2: { name: 'jade', hex: '#7ef0b0', glyph: '●' },
+  2: { name: 'jade', hex: '#86ec96', glyph: '●' },
   3: { name: 'ambre', hex: '#ffd36e', glyph: '▲●' },
-  4: { name: 'azur', hex: '#7fb4ff', glyph: '■' },
-  5: { name: 'orchidée', hex: '#e59cff', glyph: '▲■' },
-  6: { name: 'lagon', hex: '#74ecef', glyph: '●■' },
+  4: { name: 'azur', hex: '#78aeff', glyph: '■' },
+  5: { name: 'orchidée', hex: '#ee86d2', glyph: '▲■' },
+  6: { name: 'lagon', hex: '#5cd8f7', glyph: '●■' },
   7: { name: 'lune', hex: '#fff6e4', glyph: '✦' },
 };
 

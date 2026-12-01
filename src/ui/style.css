@@ -5,15 +5,15 @@
   color-scheme: dark;
   --ink: #f5eedd;
   --dim: rgba(245, 238, 221, 0.66);
-  --faint: rgba(245, 238, 221, 0.4);
+  --faint: rgba(245, 238, 221, 0.62);
   --night: #0a1122;
   --glass: rgba(14, 24, 46, 0.62);
   --glass-strong: rgba(12, 20, 40, 0.86);
   --line: rgba(225, 238, 255, 0.14);
   --gold: #ffd36e;
   --coral: #ff8a78;
-  --jade: #7ef0b0;
-  --azure: #7fb4ff;
+  --jade: #86ec96;
+  --azure: #78aeff;
   --radius: 18px;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -93,6 +93,12 @@ input:focus-visible {
   pointer-events: auto;
 }
 
+/* La main fantôme et la consigne ne prennent jamais le toucher destiné au bassin. */
+.screen.passthrough > .coach-hand,
+.screen.passthrough > .hud-tip {
+  pointer-events: none;
+}
+
 @keyframes fade {
   from {
     opacity: 0;
@@ -102,7 +108,9 @@ input:focus-visible {
 
 /* ——— Titre ——— */
 .title-wrap {
-  margin: auto 0;
+  /* Le bouton principal tombe sous le pouce : son centre à 75 % de la hauteur de l'écran. */
+  flex: 1;
+  padding-bottom: max(0px, calc(24.5dvh - 132px - var(--safe-b)));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -120,6 +128,7 @@ input:focus-visible {
   background-clip: text;
   color: transparent;
   text-shadow: 0 0 40px rgba(255, 211, 110, 0.25);
+  margin-top: clamp(8px, 19dvh, 220px);
 }
 
 .tagline {
@@ -133,6 +142,43 @@ input:focus-visible {
   flex-direction: column;
   gap: 10px;
   width: 100%;
+}
+
+.title-wrap .menu {
+  margin-top: auto;
+}
+
+.menu-row {
+  display: flex;
+  gap: 10px;
+}
+
+.menu-row .btn {
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 10px;
+  line-height: 1.2;
+}
+
+.menu-row .btn small {
+  font-size: 12px;
+}
+
+.menu-row .btn.icon {
+  flex: none;
+  width: 52px;
+  padding: 0;
+}
+
+.btn.icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.btn.big {
+  min-height: 60px;
+  font-size: 17px;
 }
 
 .btn {
@@ -179,7 +225,8 @@ input:focus-visible {
 }
 
 .footnote {
-  margin-top: 18px;
+  margin: 12px 0 0;
+  line-height: 20px;
   color: var(--faint);
   font-size: 13px;
 }
@@ -463,6 +510,42 @@ input:focus-visible {
   height: 52px;
 }
 
+/* Consigne du bassin : une ligne sous le titre, jamais par-dessus le jeu. */
+.hud-tip {
+  position: absolute;
+  top: calc(64px + var(--safe-t));
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  text-align: center;
+  font: italic 400 15px/1.4 var(--display);
+  color: var(--ink);
+  text-shadow: 0 1px 8px rgba(4, 7, 16, 0.9);
+  pointer-events: none;
+}
+
+/* Main fantôme du premier geste : le bout du doigt tapote le centre de la tuile. */
+.coach-hand {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: 2px 0 0 -29px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+  animation: tapote 1.3s ease-in-out infinite;
+}
+
+@keyframes tapote {
+  0%,
+  100% {
+    transform: translate(10px, 16px);
+  }
+  45%,
+  60% {
+    transform: translate(0, 0) scale(0.92);
+  }
+}
+
 /* ——— Cartes ——— */
 .veil {
   position: absolute;
@@ -526,6 +609,73 @@ input:focus-visible {
 
 .card .menu {
   margin-top: 8px;
+}
+
+/* Bassin apaisé : la carte se pose en bas, le bouton principal sous le pouce (75 % de la hauteur). */
+.veil[data-screen='win'] {
+  align-items: end;
+}
+
+.card.win {
+  margin-bottom: max(0px, calc(24.5dvh - 134px));
+}
+
+/* Les lignes arrivent l'une après l'autre (300 ms), la prochaine récompense en dernier. */
+.seq > * {
+  animation: seq 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.3s);
+}
+
+.seq > :nth-child(2) {
+  --i: 1;
+}
+
+.seq > :nth-child(3) {
+  --i: 2;
+}
+
+.seq > :nth-child(4) {
+  --i: 3;
+}
+
+.seq > :nth-child(5) {
+  --i: 4;
+}
+
+.seq > :nth-child(6) {
+  --i: 5;
+}
+
+@keyframes seq {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.card .feat {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.card .reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: rgba(255, 211, 110, 0.12);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.card .reward svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
 }
 
 /* ——— Réglages ——— */
@@ -625,9 +775,34 @@ input[type='range'] {
   transform: translateX(-50%);
 }
 
+/* Téléphone couché : l'essentiel tient sans défiler. */
+@media (max-height: 480px) {
+  .logo {
+    margin-top: 0;
+  }
+  .footnote,
+  .card.win .verse {
+    display: none;
+  }
+  .card.win {
+    padding: 14px 18px;
+  }
+  .card.win .stats {
+    margin: 6px 0 10px;
+  }
+  .card.win .menu {
+    flex-direction: row-reverse;
+  }
+  .card.win .menu .btn {
+    flex: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .screen,
-  .veil {
+  .veil,
+  .seq > *,
+  .coach-hand {
     animation: none;
   }
 }

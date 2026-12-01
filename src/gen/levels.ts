@@ -24,6 +24,8 @@ export interface Chapter {
   readonly subtitle: string;
   /** Ce que le jardin enseigne, affiché à l'entrée. */
   readonly lesson: string;
+  /** La même règle en une ligne, affichée sous le titre du premier bassin à jouer. */
+  readonly tip: string;
   /** Vers affichés quand le jardin est terminé. */
   readonly haiku: readonly [string, string, string];
   readonly art: string;
@@ -48,6 +50,7 @@ export const CHAPTERS: readonly Chapter[] = [
     name: 'Premières lueurs',
     subtitle: 'Le bassin de l’aube',
     lesson: 'Touchez une tuile pour la faire tourner. Guidez la lumière de la pierre de lune jusqu’à chaque lotus, sans laisser de canal ouvert.',
+    tip: 'Tournez les tuiles : chaque lotus veut sa lueur, aucun canal ouvert.',
     haiku: ['Une pierre luit', 'le premier lotus s’éveille', 'l’eau garde le chant'],
     art: 'aube',
     tint: '#f3c9a5',
@@ -71,6 +74,7 @@ export const CHAPTERS: readonly Chapter[] = [
     name: 'Les trois lunes',
     subtitle: 'Le bassin des couleurs',
     lesson: 'Chaque lotus attend sa teinte. Deux lumières qui se rejoignent se mélangent : corail et azur donnent l’orchidée, les trois ensemble la lune.',
+    tip: 'Deux lumières qui se rejoignent se mélangent : à chaque lotus sa teinte.',
     haiku: ['Corail, jade, azur', 'mêlés au fil de l’étang', 'naît une autre aurore'],
     art: 'lunes',
     tint: '#b9a4ff',
@@ -94,6 +98,7 @@ export const CHAPTERS: readonly Chapter[] = [
     name: 'Pierres sculptées',
     subtitle: 'Le bassin des anciens',
     lesson: 'Les tuiles gravées d’un sceau ne tournent plus. Elles ne mentent jamais : partez d’elles pour deviner le reste.',
+    tip: 'Les tuiles au sceau ne tournent pas : partez d’elles.',
     haiku: ['Le sceau dans la pierre', 'immobile depuis mille ans', 'montre le chemin'],
     art: 'pierres',
     tint: '#9fd8c4',
@@ -117,6 +122,7 @@ export const CHAPTERS: readonly Chapter[] = [
     name: 'Ponts de verre',
     subtitle: 'Le bassin des passerelles',
     lesson: 'Sur un pont de verre, deux lumières se croisent sans jamais se mêler. Chacune garde sa route.',
+    tip: 'Sur un pont de verre, deux lumières se croisent sans se mêler.',
     haiku: ['Deux reflets se croisent', 'sans se toucher sous le pont', 'chacun suit son fleuve'],
     art: 'ponts',
     tint: '#8fd0ff',
@@ -140,6 +146,7 @@ export const CHAPTERS: readonly Chapter[] = [
     name: 'Les jumelles',
     subtitle: 'Le bassin des miroirs',
     lesson: 'Les tuiles jumelles portent le même signe et tournent ensemble. Une main en guide deux.',
+    tip: 'Les jumelles portent le même signe et tournent ensemble.',
     haiku: ['Deux tuiles sœurs dansent', 'un seul geste pour les deux', 'la nuit devient claire'],
     art: 'jumelles',
     tint: '#ffb3d1',

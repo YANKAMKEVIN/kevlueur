@@ -27,10 +27,12 @@ export function titleScreen(save: SaveData): string {
       <h1 class="logo">Kevlueur</h1>
       <p class="tagline">Le Jardin des Lueurs</p>
       <div class="menu">
-        <button class="btn primary" data-action="continue">${started ? 'Continuer' : 'Entrer dans le jardin'}</button>
-        <button class="btn" data-action="gardens">Les cinq jardins <small>${totalDone(save)} / 60</small></button>
-        <button class="btn" data-action="infinite" ${inf ? '' : 'disabled'}>Jardin infini <small>${inf ? `${save.infinite.solved} apaisés` : `après ${TO_UNLOCK_INFINITE} bassins`}</small></button>
-        <button class="btn" data-action="settings">Réglages</button>
+        <button class="btn primary big" data-action="continue">${started ? 'Continuer' : 'Entrer dans le jardin'}</button>
+        <div class="menu-row">
+          <button class="btn" data-action="gardens">Jardins <small>${totalDone(save)} / 60</small></button>
+          <button class="btn" data-action="infinite" ${inf ? '' : 'disabled'}>Infini <small>${inf ? `${save.infinite.solved} apaisés` : `après ${TO_UNLOCK_INFINITE}`}</small></button>
+          <button class="btn icon" data-action="settings" aria-label="Réglages">${ICONS.gear}</button>
+        </div>
       </div>
       <p class="footnote">Casque conseillé · aucun chrono, aucun échec</p>
     </div>
@@ -73,7 +75,7 @@ export function basinsScreen(save: SaveData, chapter: number): string {
   </section>`;
 }
 
-export function gameHud(chapterLabel: string, levelLabel: string): string {
+export function gameHud(chapterLabel: string, levelLabel: string, tip = ''): string {
   return `
   <section class="screen passthrough" data-screen="game" style="padding:0">
     <div class="hud-top">
@@ -81,6 +83,7 @@ export function gameHud(chapterLabel: string, levelLabel: string): string {
       <div class="hud-title"><div class="chap">${esc(chapterLabel)}</div><div class="lvl">${esc(levelLabel)}</div></div>
       <span class="lotus-count" aria-label="Lotus éclos">${ICONS.lotus}<span data-ref="lotus">0/0</span></span>
     </div>
+    ${tip ? `<p class="hud-tip">${esc(tip)}</p>` : ''}
     <div class="hud-bottom">
       <div class="tool"><button class="icon-btn" data-action="undo" aria-label="Annuler">${ICONS.undo}</button>Annuler</div>
       <div class="tool"><button class="icon-btn" data-action="hint" aria-label="Indice">${ICONS.hint}</button>Indice</div>
@@ -89,20 +92,16 @@ export function gameHud(chapterLabel: string, levelLabel: string): string {
   </section>`;
 }
 
-export function lessonCard(chapter: number): string {
-  const c = CHAPTERS[chapter];
-  return `
-  <div class="veil" data-screen="lesson">
-    <div class="card">
-      <div class="eyebrow">Jardin ${['I', 'II', 'III', 'IV', 'V'][chapter]}</div>
-      <h2>${esc(c.name)}</h2>
-      <p>${esc(c.lesson)}</p>
-      <div class="menu"><button class="btn primary" data-action="close-lesson">Commencer</button></div>
-    </div>
-  </div>`;
-}
+/** Main fantôme du premier geste : elle tapote la tuile à tourner (voir game/coach.ts). */
+export const COACH_HAND = `<div class="coach-hand" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M24 30V12a5 5 0 0110 0v14l12.6 3.2A6 6 0 0151 35.6L49 50a8 8 0 01-8 7H30.5a8 8 0 01-6.4-3.2L13.6 39.7a4.4 4.4 0 016.8-5.5L24 38z" fill="#fff6e4" stroke="#1b1408" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`;
 
 export interface WinInfo {
+  /** Titre qui varie d'un bassin à l'autre. */
+  readonly praise: string;
+  /** Phrase qui nomme la réussite. */
+  readonly feat: string;
+  /** Prochaine récompense, annoncée en dernier. */
+  readonly reward: string;
   readonly title: string;
   readonly verse: readonly string[];
   readonly taps: number;
@@ -117,13 +116,17 @@ const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 export function winCard(w: WinInfo): string {
   return `
   <div class="veil" data-screen="win">
-    <div class="card">
-      <div class="eyebrow">${w.chapterDone ? 'Jardin apaisé' : 'Bassin apaisé'}</div>
-      <h2>${esc(w.title)}</h2>
-      <p class="verse">${w.verse.map(esc).join('<br>')}</p>
-      <div class="stats"><span><b>${w.taps}</b>gestes</span><span><b>${fmtTime(w.seconds)}</b>temps</span><span><b>${w.hints}</b>indices</span></div>
+    <div class="card win">
+      <div class="seq">
+        <div class="eyebrow">${esc(w.praise)}</div>
+        <h2>${esc(w.title)}</h2>
+        <p class="verse">${w.verse.map(esc).join('<br>')}</p>
+        <p class="feat">${esc(w.feat)}</p>
+        <div class="stats"><span><b>${w.taps}</b>${w.taps > 1 ? 'gestes' : 'geste'}</span><span><b>${fmtTime(w.seconds)}</b>temps</span><span><b>${w.hints}</b>${w.hints > 1 ? 'indices' : 'indice'}</span></div>
+        <p class="reward">${ICONS.lotus}<span>${esc(w.reward)}</span></p>
+      </div>
       <div class="menu">
-        ${w.hasNext ? '<button class="btn primary" data-action="next">Bassin suivant</button>' : ''}
+        ${w.hasNext ? '<button class="btn primary big" data-action="next">Bassin suivant</button>' : ''}
         <button class="btn" data-action="after-win">${w.hasNext ? 'Revenir aux jardins' : 'Retour'}</button>
       </div>
     </div>

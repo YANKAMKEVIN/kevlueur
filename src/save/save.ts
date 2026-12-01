@@ -48,7 +48,7 @@ export interface KV {
   removeItem(k: string): void;
 }
 
-export const defaultSettings = (): Settings => ({ music: 0.6, sfx: 0.8, colorblind: false, reducedMotion: false, haptics: true });
+export const defaultSettings = (): Settings => ({ music: 0.6, sfx: 0.8, colorblind: true, reducedMotion: false, haptics: true });
 
 export const freshSave = (): SaveData => ({
   completed: {},
