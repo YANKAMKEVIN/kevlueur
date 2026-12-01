@@ -56,6 +56,87 @@ async function solveCurrent(page, tap) {
   return before;
 }
 
+// ——— Grille « top 10 mobile », mesurée sur téléphone ———
+const NUIT = [10, 17, 34];
+const CARTE = [12, 20, 40];
+const lum = (c) => {
+  const f = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+};
+/** Contraste WCAG d'une couleur CSS (rgb ou rgba) posée sur un fond opaque. */
+function contraste(css, fond) {
+  const [r, g, b, a = 1] = css.match(/[\d.]+/g).map(Number);
+  const c = [r, g, b].map((v, k) => v * a + fond[k] * (1 - a));
+  const [hi, lo] = [lum(c), lum(fond)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+async function lisible(page, selecteurs, fond, ou) {
+  for (const sel of selecteurs) {
+    const css = await page.$eval(sel, (el) => getComputedStyle(el).color);
+    const c = contraste(css, fond);
+    check(c >= 4.5, `${ou} : « ${sel} » lisible (contraste ${c.toFixed(1)}:1)`);
+  }
+}
+
+async function grille(page, t0) {
+  const h = page.viewportSize().height;
+  // Accueil : un seul gros bouton, sous le pouce.
+  const b = await page.$eval('[data-action="continue"]', (el) => el.getBoundingClientRect().toJSON());
+  const centre = (b.y + b.height / 2) / h;
+  check(b.width >= 240 && b.height >= 52, `bouton principal de l'accueil : ${Math.round(b.width)} × ${Math.round(b.height)} px (au moins 240 × 52)`);
+  check(centre >= 0.72 && centre <= 0.79, `bouton principal à ${(centre * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
+  check((await page.$$eval('.btn.primary', (els) => els.length)) === 1, 'un seul bouton principal à l’accueil');
+  const petits = await page.$$eval('[data-screen="title"] button', (els) => els.map((el) => el.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
+  check(petits === 0, 'accueil : toutes les commandes font au moins 44 px');
+  await lisible(page, ['.tagline', '.footnote', '[data-action="gardens"]', '[data-action="gardens"] small'], NUIT, 'accueil');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, '20_mobile_titre.png') });
+
+  // Un seul écran avant de jouer : le premier bassin, sans carte ni leçon à fermer.
+  await page.tap('[data-action="continue"]');
+  await page.waitForFunction(() => window.__kevlueur.screen() === 'game' && window.__kevlueur.coach() >= 0);
+  check((await page.evaluate(() => window.__kevlueur.overlay())) === null, 'premier lancement : le bassin s’ouvre sans carte à fermer');
+  await page.waitForSelector('.coach-hand');
+  const pret = Date.now() - t0;
+  check(pret < 10000, `premier geste possible ${(pret / 1000).toFixed(1)} s après l'ouverture (moins de 10 s), 1 écran avant de jouer`);
+  const main = await page.$eval('.coach-hand', (el) => el.getBoundingClientRect().toJSON());
+  const cible = await page.evaluate(() => window.__kevlueur.tiles()[window.__kevlueur.coach()]);
+  const rayon = await page.evaluate(() => window.__kevlueur.tileSize());
+  check(Math.hypot(main.x + main.width / 2 - cible.x, main.y + main.height / 2 - cible.y) < rayon * 1.2, 'la main fantôme désigne la tuile à tourner');
+  await lisible(page, ['.hud-tip', '.tool'], NUIT, 'premier bassin');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT, '22_mobile_premier_geste.png') });
+
+  // Un geste, et le bassin est apaisé.
+  await page.touchscreen.tap(cible.x, cible.y);
+  await page.waitForFunction(() => window.__kevlueur.solved(), null, { timeout: 3000 });
+  check((await page.evaluate(() => window.__kevlueur.save().stats.taps)) === 1, 'le premier bassin se gagne en un seul geste');
+  check((await page.$('.coach-hand')) === null, 'la main disparaît dès le premier geste');
+  await page.waitForSelector('[data-screen="win"]', { timeout: 5000 });
+
+  // Carte de réussite : lignes en file (300 ms), prochaine récompense en dernier, bouton sous le pouce.
+  const file = await page.$$eval('.card.win .seq > *', (els) => els.map((el) => ({ cls: el.className, d: parseFloat(getComputedStyle(el).animationDelay) })));
+  check(file.at(-1).cls === 'reward' && file.every((f, k) => k === 0 || Math.abs(f.d - file[k - 1].d - 0.3) < 0.001), `carte de réussite : ${file.length} lignes en file, la prochaine récompense en dernier`);
+  check((await page.$eval('.card.win .feat', (el) => el.textContent)) === 'Un seul geste, et tout s’éclaire.', 'la carte nomme la réussite');
+  check(/bassins pour ouvrir/.test(await page.$eval('.card.win .reward', (el) => el.textContent)), 'la carte annonce le prochain jardin');
+  const suite = await page.$eval('[data-action="next"]', (el) => el.getBoundingClientRect().toJSON());
+  const cs = (suite.y + suite.height / 2) / h;
+  check(suite.width >= 240 && suite.height >= 52 && cs >= 0.72 && cs <= 0.79, `« Bassin suivant » : ${Math.round(suite.width)} × ${Math.round(suite.height)} px à ${(cs * 100).toFixed(1)} % de la hauteur`);
+  await lisible(page, ['.card.win .eyebrow', '.card.win h2', '.card.win .verse', '.card.win .feat', '.card.win .stats span', '.card.win .reward', '[data-action="after-win"]'], CARTE, 'carte de réussite');
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: join(OUT, '23_mobile_reussite.png') });
+
+  // Deuxième bassin : la règle tient en une ligne sous le titre, et chaque toucher compte.
+  await page.tap('[data-action="next"]');
+  await page.waitForFunction(() => window.__kevlueur.levelId() === 'aube-2' && !window.__kevlueur.solved());
+  check((await page.$eval('.hud-tip', (el) => el.textContent.length)) > 20 && (await page.evaluate(() => window.__kevlueur.coach())) === -1, 'deuxième bassin : consigne affichée, plus de main');
+  const tuiles = await page.evaluate(() => window.__kevlueur.tiles().filter((t) => t.canRotate).slice(0, 6));
+  const avant = await page.evaluate(() => window.__kevlueur.save().stats.taps);
+  for (const t of tuiles) await page.touchscreen.tap(t.x, t.y);
+  check((await page.evaluate(() => window.__kevlueur.save().stats.taps)) === avant + tuiles.length, `aucun toucher sans effet (${tuiles.length} touchers, ${tuiles.length} tuiles tournées)`);
+  await solveCurrent(page, (x, y) => page.touchscreen.tap(x, y));
+}
+
 try {
   // ——— Ordinateur : les 60 bassins ———
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
@@ -72,21 +153,23 @@ try {
   await page.click('[data-action="continue"]');
   await page.waitForFunction(() => window.__kevlueur.screen() === 'game');
 
-  // Outils : indice, annuler, reprendre.
-  const tiles0 = await page.evaluate(() => window.__kevlueur.tiles().filter((t) => t.canRotate));
-  await page.mouse.click(tiles0[0].x, tiles0[0].y);
-  await page.click('[data-action="undo"]');
-  await page.click('[data-action="hint"]');
-  const hinted = await page.evaluate(() => window.__kevlueur.save().stats.taps);
-  check(hinted === 1, 'appui, annulation et indice répondent');
-  await page.click('[data-action="reset"]');
-
   const tapMouse = (x, y) => page.mouse.click(x, y);
   const shots = new Set(['aube-1', 'lunes-3', 'pierres-6', 'ponts-9', 'jumelles-12']);
   let solved = 0;
   for (;;) {
     const id = await page.evaluate(() => window.__kevlueur.levelId());
     if (shots.has(id)) await page.screenshot({ path: join(OUT, `10_${id}_avant.png`) });
+    if (id === 'aube-2') {
+      // Outils : indice, annuler, reprendre (au deuxième bassin : le premier se gagne en un geste).
+      const tiles0 = await page.evaluate(() => window.__kevlueur.tiles().filter((t) => t.canRotate));
+      const avant = await page.evaluate(() => window.__kevlueur.save().stats.taps);
+      await page.mouse.click(tiles0[0].x, tiles0[0].y);
+      await page.click('[data-action="undo"]');
+      await page.click('[data-action="hint"]');
+      const apres = await page.evaluate(() => window.__kevlueur.save().stats.taps);
+      check(apres === avant + 1, 'appui, annulation et indice répondent');
+      await page.click('[data-action="reset"]');
+    }
     await solveCurrent(page, tapMouse);
     solved++;
     if (shots.has(id)) {
@@ -127,7 +210,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => window.__kevlueur);
   const reloaded = await page.evaluate(() => window.__kevlueur.save());
-  check(Object.keys(reloaded.completed).length === 60 && reloaded.settings.colorblind, 'la progression et les réglages survivent au rechargement');
+  check(Object.keys(reloaded.completed).length === 60 && reloaded.settings.colorblind === false, 'la progression et les réglages survivent au rechargement');
   await page.evaluate(() => localStorage.setItem('kevlueur.save', '{"v":2,"sum":"00000000","data":"{}"}'));
   await page.reload();
   await page.waitForFunction(() => window.__kevlueur);
@@ -139,10 +222,12 @@ try {
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
   const mp = await phone.newPage();
   mp.on('pageerror', (e) => errors.push(e.message));
+  const t0 = Date.now();
   await mp.goto(URL_BASE);
   await mp.waitForFunction(() => window.__kevlueur);
-  await mp.waitForTimeout(300);
-  await mp.screenshot({ path: join(OUT, '20_mobile_titre.png') });
+  await mp.waitForSelector('[data-action="continue"]');
+  await grille(mp, t0);
+  await mp.tap('[data-action="after-win"]');
   await mp.tap('[data-action="gardens"]');
   await mp.waitForTimeout(200);
   await mp.screenshot({ path: join(OUT, '21_mobile_jardins.png') });
@@ -155,14 +240,14 @@ try {
     await mp.tap('[data-action="next"]');
     await mp.waitForFunction(() => !window.__kevlueur.solved());
   }
-  await mp.screenshot({ path: join(OUT, '22_mobile_jeu.png') });
+  await mp.screenshot({ path: join(OUT, '24_mobile_jeu.png') });
   // Le plus grand bassin du jeu doit rester jouable au doigt.
   await mp.evaluate(() => window.__kevlueur.open(4, 11));
   await mp.waitForTimeout(400);
-  await mp.screenshot({ path: join(OUT, '23_mobile_grand_bassin.png') });
+  await mp.screenshot({ path: join(OUT, '25_mobile_grand_bassin.png') });
   await solveCurrent(mp, tapTouch);
   await mp.waitForTimeout(500);
-  await mp.screenshot({ path: join(OUT, '24_mobile_grand_bassin_apaise.png') });
+  await mp.screenshot({ path: join(OUT, '26_mobile_grand_bassin_apaise.png') });
   const size = await mp.evaluate(() => window.__kevlueur.tileSize());
   check(size >= 20, `tuiles assez grandes pour le doigt (${size.toFixed(1)} px de rayon)`);
   const tiles = await mp.evaluate(() => window.__kevlueur.tiles());

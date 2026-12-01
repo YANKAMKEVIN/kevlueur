@@ -40,6 +40,8 @@ export class Renderer {
   private slowFrames = 0;
   private area: Rect = { x: 0, y: 0, w: 1, h: 1 };
   options: RenderOptions = { colorblind: false, reducedMotion: false };
+  /** Premier geste : seule cette tuile reste éclairée, les autres s'assombrissent (-1 : aucune). */
+  spotlight = -1;
   /** Survol / appui en cours (retour visuel). */
   pressed = -1;
 
@@ -253,7 +255,12 @@ export class Renderer {
       } else if (!bridge) drawHub(ctx, size, lights[0]);
       ctx.restore();
       if (t.link >= 0) drawLinkBadge(ctx, x, y, size, t.link);
-      if (s.revealed.has(i)) {
+      if (this.spotlight >= 0 && i !== this.spotlight) {
+        hexPath(ctx, x, y, size * 0.99);
+        ctx.fillStyle = 'rgba(5, 9, 20, 0.5)';
+        ctx.fill();
+      }
+      if (s.revealed.has(i) || i === this.spotlight) {
         hexPath(ctx, x, y, size * 0.9);
         ctx.lineWidth = 2;
         ctx.strokeStyle = `rgba(255,236,170,${0.5 + 0.3 * Math.sin(this.time * 4)})`;

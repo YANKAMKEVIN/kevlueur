@@ -14,7 +14,9 @@ Un étang de nuit pavé de tuiles hexagonales en verre. Touchez une tuile pour l
   5. *Les jumelles* : tuiles liées qui tournent ensemble.
 - **Jardin infini** : bassins générés sans fin, ouvert après 12 bassins.
 - Indice (place une tuile juste), annuler, reprendre ; clic droit pour tourner dans l'autre sens.
-- Sons et ambiance générés en direct (Web Audio), vibrations légères, signes de couleur pour daltoniens, mouvements réduits.
+- **Premier lancement** : « Entrer dans le jardin » ouvre tout de suite le premier bassin, qui se gagne en un geste (une main montre la tuile à tourner, le reste s'assombrit). Ensuite, la règle de chaque jardin tient en une ligne sous le titre, sans fenêtre à fermer.
+- **Bassin apaisé** : 8 titres qui varient, une phrase qui nomme la réussite, les lignes arrivent l'une après l'autre et la prochaine récompense vient en dernier.
+- Sons et ambiance générés en direct (Web Audio), vibrations légères, mouvements réduits. Chaque lumière porte un signe en plus de sa couleur (réglable), et la palette reste distincte en protanopie, deutéranopie et tritanopie.
 
 Chaque bassin est soluble **par pure déduction** (aucun essai à l'aveugle) : c'est vérifié par le solveur dans les tests.
 
@@ -24,7 +26,7 @@ L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/ke
 
 - Plein écran, écran toujours allumé, icône et écran de démarrage tirés du jeu lui-même (un bassin de lumière).
 - Bouton retour :
-  - il referme d'abord la carte affichée (leçon, bassin réussi, confirmation) ;
+  - il referme d'abord la carte affichée (bassin réussi, confirmation) ;
   - dans un bassin, il en sort vers la liste des bassins (la position des tuiles est gardée) ;
   - les bassins ramènent aux jardins, les jardins et les réglages au titre ;
   - au titre, il quitte l'appli.
@@ -53,8 +55,8 @@ open ios/App/App.xcodeproj
 - TypeScript strict, Vite, rendu Canvas 2D avec couche statique pré-rendue et qualité adaptative (mobile).
 - `src/core` modèle et évaluation de la lumière · `src/gen` générateur et recettes des 60 bassins · `src/solver` solveur par propagation de contraintes · `src/game` partie et progression · `src/save` sauvegarde · `src/render` rendu · `src/audio` sons · `src/ui` écrans.
 - **Sauvegarde versionnée** : enveloppe `{v, sum, data}` avec somme de contrôle, copie de secours, migrations (v1 → v2), validation stricte.
-- **Tests** : `npm test` (Vitest, ~100 tests dont les 60 bassins et 100 bassins infinis résolus par le solveur).
-- **Parcours complet** : `npm run build && npm run e2e`. Un bot joue les 60 bassins dans Chromium en tapant sur les tuiles (le plan vient du solveur, qui ne lit que ce qui est affiché), puis vérifie le jardin infini, la reprise, la copie de secours et le jeu tactile sur iPhone.
+- **Tests** : `npm test` (Vitest, 129 tests dont les 60 bassins et 100 bassins infinis résolus par le solveur, le premier geste, les mots de la carte de réussite et la palette simulée en daltonisme, écart ΔE d'au moins 10).
+- **Parcours complet** : `npm run build && npm run e2e`. Un bot joue les 60 bassins dans Chromium en tapant sur les tuiles (le plan vient du solveur, qui ne lit que ce qui est affiché), puis vérifie le jardin infini, la reprise, la copie de secours et le jeu tactile sur iPhone. Il mesure aussi la grille « top 10 mobile » : premier geste en moins de 10 s et un seul écran avant de jouer, bouton principal d'au moins 240 × 52 px entre 72 et 79 % de la hauteur, main fantôme sur la bonne tuile, carte de réussite en file, aucun toucher sans effet, contrastes d'au moins 4,5:1.
 - **CI bloquante** (`.github/workflows/ci.yml`) : types, lint, tests, build, parcours navigateur, puis déploiement GitHub Pages.
 
 ```bash

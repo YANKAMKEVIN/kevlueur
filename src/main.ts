@@ -12,13 +12,15 @@ import '@fontsource/figtree/600.css';
 import './ui/style.css';
 import { Sound } from './audio/audio';
 import { CHAPTERS, buildInfinite, buildLevel, levelId, parseLevelId } from './gen/levels';
+import { COACH_LEVEL, firstGesture, parFrom } from './game/coach';
+import { nextReward, performanceLine, winTitle } from './game/praise';
 import { chapterUnlocked, levelUnlocked, nextLevel } from './game/progress';
 import { CLOCKWISE, Session } from './game/session';
 import { type SceneKey, paintBackdrop } from './render/backdrop';
 import { Renderer } from './render/renderer';
 import { type SaveData, browserKV, freshSave, load, store } from './save/save';
 import { solve } from './solver/solver';
-import { basinsScreen, confirmCard, gameHud, gardensScreen, lessonCard, settingsScreen, titleScreen, winCard } from './ui/screens';
+import { COACH_HAND, basinsScreen, confirmCard, gameHud, gardensScreen, settingsScreen, titleScreen, winCard } from './ui/screens';
 import { verseFor } from './ui/verses';
 import { initNatif } from './native/natif';
 import type { ActionRetour, EtatRetour } from './native/retour';
@@ -58,6 +60,10 @@ class App {
   current: Current | null = null;
   session: Session | null = null;
   private elapsed = 0;
+  /** Appuis d'une résolution sans geste de trop, depuis la position de départ. */
+  private par = 0;
+  /** Tuile désignée par la main fantôme (premier geste), sinon -1. */
+  private coach = -1;
   private lastTick = performance.now();
   private saveTimer = 0;
   private overlay: string | null = null;
@@ -174,11 +180,13 @@ class App {
     const id = levelId(chapter, level);
     this.chapter = chapter;
     this.current = { kind: 'level', chapter, level };
-    this.startSession(new Session(buildLevel(id), this.save.progress[id]), CHAPTERS[chapter].name, `Bassin ${level + 1}`);
+    const puzzle = buildLevel(id);
+    // Premier bassin jamais touché : tout est en place sauf une tuile, que la main désigne.
+    const first = id === COACH_LEVEL && !this.save.completed[id] && !this.save.progress[id] ? firstGesture(puzzle) : null;
+    const tip = first ? 'Touchez la tuile qui brille : la lueur rejoindra le lotus.' : !this.save.completed[id] && level === (chapter === 0 ? 1 : 0) ? CHAPTERS[chapter].tip : '';
+    this.startSession(new Session(puzzle, first?.rots ?? this.save.progress[id]), CHAPTERS[chapter].name, `Bassin ${level + 1}`, tip, first?.tile ?? -1);
     this.save.lastLevel = id;
     this.persistSoon();
-    const firstTime = level === 0 && !this.save.completed[id] && !BOT;
-    if (firstTime) this.overlayHtml(lessonCard(chapter), 'lesson');
   }
 
   openInfinite(n: number) {
@@ -189,18 +197,45 @@ class App {
     this.persistSoon();
   }
 
-  private startSession(session: Session, chapterLabel: string, levelLabel: string) {
+  private startSession(session: Session, chapterLabel: string, levelLabel: string, tip = '', coach = -1) {
     this.screen = 'game';
     this.overlay = null;
     this.session = session;
     this.elapsed = 0;
-    this.ui.innerHTML = gameHud(chapterLabel, levelLabel);
-    const top = (this.ui.querySelector('.hud-top') as HTMLElement).getBoundingClientRect().bottom + 14;
-    const bottom = innerHeight - (this.ui.querySelector('.hud-bottom') as HTMLElement).getBoundingClientRect().top + 14;
-    this.renderer.setArea(top, bottom);
+    this.par = parFrom(session.puzzle, session.rots);
+    this.ui.innerHTML = gameHud(chapterLabel, levelLabel, tip);
+    this.fitArea();
     this.renderer.setSession(session);
+    this.setCoach(coach);
     this.refreshScene();
     this.updateHud();
+  }
+
+  /** Le bassin occupe la place libre sous le bandeau (et sa consigne) et au-dessus des outils. */
+  private fitArea() {
+    const head = (this.ui.querySelector('.hud-tip') ?? this.ui.querySelector('.hud-top')) as HTMLElement;
+    const top = head.getBoundingClientRect().bottom + 14;
+    const bottom = innerHeight - (this.ui.querySelector('.hud-bottom') as HTMLElement).getBoundingClientRect().top + 14;
+    this.renderer.setArea(top, bottom);
+  }
+
+  /** Main fantôme sur la tuile du premier geste ; le reste du bassin s'assombrit. */
+  private setCoach(tile: number) {
+    this.coach = tile;
+    this.renderer.spotlight = tile;
+    this.ui.querySelector('.coach-hand')?.remove();
+    if (tile < 0) return;
+    this.ui.querySelector('[data-screen="game"]')?.insertAdjacentHTML('beforeend', COACH_HAND);
+    this.placeCoach();
+  }
+
+  private placeCoach() {
+    const hand = this.ui.querySelector('.coach-hand') as HTMLElement | null;
+    if (!hand || this.coach < 0) return;
+    const rect = this.renderer.canvas.getBoundingClientRect();
+    const p = this.renderer.tileCenter(this.coach);
+    hand.style.left = `${rect.left + p.x}px`;
+    hand.style.top = `${rect.top + p.y}px`;
   }
 
   private get currentId(): string | null {
@@ -224,6 +259,7 @@ class App {
     if (!s || this.overlay) return;
     const res = s.tap(i, delta);
     if (!res) return;
+    if (this.coach >= 0) this.setCoach(-1);
     this.renderer.animateTurn(res.turned, delta);
     this.sound.tap(i);
     if (this.save.settings.haptics) navigator.vibrate?.(6);
@@ -267,10 +303,13 @@ class App {
     if (this.save.settings.haptics) navigator.vibrate?.([10, 60, 14]);
     this.updateHud();
     const hasNext = c.kind === 'infinite' || nextLevel(this.save, c.chapter, c.level) !== null;
+    const praise = winTitle(id, s.taps, chapterDone);
+    const feat = performanceLine({ taps: s.taps, par: this.par, hints: s.hints, seconds: this.elapsed, lotus: s.evaluation.lotusTotal });
+    const reward = nextReward(this.save, c.kind === 'level' ? c.chapter : null);
     setTimeout(
       () => {
         if (this.session !== s) return;
-        this.overlayHtml(winCard({ title, verse, taps: s.taps, seconds: this.elapsed, hints: s.hints, hasNext, chapterDone }), 'win');
+        this.overlayHtml(winCard({ praise, feat, reward, title, verse, taps: s.taps, seconds: this.elapsed, hints: s.hints, hasNext, chapterDone }), 'win');
       },
       BOT ? 250 : 1300,
     );
@@ -354,9 +393,8 @@ class App {
     addEventListener('resize', () => {
       this.renderer.resize();
       if (this.screen === 'game' && this.session) {
-        const top = (this.ui.querySelector('.hud-top') as HTMLElement).getBoundingClientRect().bottom + 14;
-        const bottom = innerHeight - (this.ui.querySelector('.hud-bottom') as HTMLElement).getBoundingClientRect().top + 14;
-        this.renderer.setArea(top, bottom);
+        this.fitArea();
+        this.placeCoach();
       }
     });
     document.addEventListener('visibilitychange', () => {
@@ -408,13 +446,12 @@ class App {
         return;
       }
       case 'reset':
+        if (this.coach >= 0) this.setCoach(-1);
         this.session?.reset();
         this.renderer.setSession(this.session);
         if (this.currentId) delete this.save.progress[this.currentId];
         this.updateHud();
         return;
-      case 'close-lesson':
-        return this.closeOverlay();
       case 'next':
         return this.goNext();
       case 'after-win':
@@ -459,7 +496,7 @@ class App {
   retour(a: Exclude<ActionRetour, 'quitter'>) {
     if (a === 'fenetre') {
       const o = this.overlay;
-      return this.action(o === 'win' ? 'after-win' : o === 'confirm' ? 'confirm-no' : 'close-lesson');
+      return this.action(o === 'win' ? 'after-win' : 'confirm-no');
     }
     if (a === 'partie') return this.action('leave');
     this.action(a === 'jardins' ? 'gardens' : 'title');
@@ -477,6 +514,8 @@ class App {
     return {
       screen: () => this.screen,
       overlay: () => this.overlay,
+      /** Tuile désignée par la main fantôme, ou -1. */
+      coach: () => this.coach,
       levelId: () => this.currentId,
       solved: () => this.session?.solved ?? false,
       bloomed: () => this.session?.evaluation.bloomed ?? 0,

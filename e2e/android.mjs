@@ -75,10 +75,10 @@ try {
   await retourVers(page, 'gardens', null, 'retour depuis les bassins : jardins');
   await retourVers(page, 'title', null, 'retour depuis les jardins : titre');
 
-  // Premier bassin : la leçon se referme au retour, puis le bassin est résolu au doigt.
+  // Premier lancement : le premier bassin s'ouvre sans carte à fermer, une main montre la tuile à tourner.
   await tapOn(page, '[data-action=continue]');
-  await until(page, 'premier bassin et sa leçon', () => window.__kevlueur.screen() === 'game' && window.__kevlueur.overlay() === 'lesson', 15000);
-  await retourVers(page, 'game', null, 'retour sur la leçon : elle se referme, le bassin reste');
+  await until(page, 'premier bassin et sa main fantôme', () => window.__kevlueur.screen() === 'game' && window.__kevlueur.coach() >= 0 && !!document.querySelector('.coach-hand'), 15000);
+  check((await page.evaluate(() => window.__kevlueur.overlay())) === null, 'premier lancement : bassin ouvert directement, main fantôme sur la tuile à tourner');
   const id = await page.evaluate(() => window.__kevlueur.levelId());
   check(await resoudre(page), `bassin ${id} résolu en touchant les tuiles`);
   await until(page, 'carte du bassin réussi', () => window.__kevlueur.overlay() === 'win', 8000);
