@@ -177,6 +177,10 @@ try {
     if (shots.has(id)) {
       await page.waitForTimeout(500);
       await page.screenshot({ path: join(OUT, `11_${id}_apaise.png`) });
+      // La lumière a fini de courir et l'aube se lève sur l'étang apaisé.
+      await page.waitForTimeout(700);
+      const flow = await page.evaluate(() => window.__kevlueur.flow());
+      check(flow.pending === 0 && flow.dawn > 0.5, `${id} : la lumière est arrivée et l'aube se lève (${flow.dawn.toFixed(2)})`);
     }
     const next = await page.$('[data-action="next"]');
     if (!next) break;

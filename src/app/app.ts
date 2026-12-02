@@ -240,11 +240,14 @@ export class App {
     if (!res) return;
     if (this.coach >= 0) this.setCoach(-1);
     this.renderer.animateTurn(res.turned, delta);
+    this.renderer.lightFrom(i);
     this.sound.tap(i);
     if (this.save.settings.haptics) navigator.vibrate?.(6);
     res.bloomedNow.forEach((j, k) => {
-      this.sound.chime(2 + ((j + k) % 7), k * 0.08);
-      this.renderer.celebrateLotus(j);
+      // Le lotus s'ouvre quand la lumière l'atteint, pas avant.
+      const wait = this.renderer.delayOf(j);
+      this.sound.chime(2 + ((j + k) % 7), wait + k * 0.08);
+      setTimeout(() => this.renderer.celebrateLotus(j), wait * 1000);
     });
     this.save.stats.taps++;
     const id = this.currentId!;
@@ -277,9 +280,14 @@ export class App {
       this.save.infinite.next = Math.max(this.save.infinite.next, c.n + 1);
     }
     this.persist();
-    this.renderer.celebrateWin();
-    this.sound.win();
-    if (this.save.settings.haptics) navigator.vibrate?.([10, 60, 14]);
+    // La vague de victoire part quand la lumière du dernier geste est arrivée au bout.
+    const arrive = BOT ? 0 : this.renderer.lightPending;
+    setTimeout(() => {
+      if (this.session !== s) return;
+      this.renderer.celebrateWin();
+      this.sound.win();
+      if (this.save.settings.haptics) navigator.vibrate?.([10, 60, 14, 60, 24]);
+    }, arrive * 1000);
     this.updateHud();
     const hasNext = c.kind === 'infinite' || nextLevel(this.save, c.chapter, c.level) !== null;
     const praise = winTitle(id, s.taps, chapterDone);
@@ -290,7 +298,7 @@ export class App {
         if (this.session !== s) return;
         this.overlayHtml(winCard({ praise, feat, reward, title, verse, taps: s.taps, seconds: this.elapsed, hints: s.hints, hasNext, chapterDone }), 'win');
       },
-      BOT ? 250 : 1300,
+      BOT ? 250 : 1900 + arrive * 1000,
     );
   }
 

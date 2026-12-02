@@ -23,6 +23,8 @@ export function debugHooks(app: App, bot: boolean) {
       });
     },
     tileSize: () => app.renderer.tileSize,
+    /** Lumière qui court (secondes restantes) et aube de la victoire (0 … 1). */
+    flow: () => app.renderer.flowState,
     /** Ouvre un bassin (parcours automatisé uniquement). */
     open: (chapter: number, level: number) => (bot ? app.openLevel(chapter, level, true) : undefined),
     /** Plan d'appuis calculé par le solveur à partir des tuiles visibles. */
