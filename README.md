@@ -18,6 +18,10 @@ Un étang de nuit pavé de tuiles hexagonales en verre. Touchez une tuile pour l
 - **Bassin apaisé** : 8 titres qui varient, une phrase qui nomme la réussite, les lignes arrivent l'une après l'autre et la prochaine récompense vient en dernier.
 - Sons et ambiance générés en direct (Web Audio), vibrations légères, mouvements réduits. Chaque lumière porte un signe en plus de sa couleur (réglable), et la palette reste distincte en protanopie, deutéranopie et tritanopie.
 
+- **La lumière court** (version 1.4) : quand un geste allume des tuiles, la lueur part de la tuile touchée et gagne les suivantes une à une, avec un éclat à chaque allumage ; un lotus s'ouvre (et chante) quand elle l'atteint. À la victoire, la vague part des pierres de lune, les lotus éclosent dans l'ordre où elle les touche, puis l'aube se lève sur l'étang avant la carte de réussite (`src/render/flow.ts`, testé dans `tests/flow.test.ts`). Rien de tout ça en mouvements réduits.
+
+![Avant / après : la lumière qui court](docs/captures/ordi-avant-apres.webp)
+
 Chaque bassin est soluble **par pure déduction** (aucun essai à l'aveugle) : c'est vérifié par le solveur dans les tests.
 
 ## Appli Android

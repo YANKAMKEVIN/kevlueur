@@ -9,6 +9,7 @@ import { hexDistance } from '../core/hex';
 import type { Session } from '../game/session';
 import { glowSprite, Ambience } from './ambience';
 import type { SceneKey } from './backdrop';
+import { bloomSchedule, dawn, distanceToSources, flare, lightDelay } from './flow';
 import { cellNoise, drawChannel, drawGlass, drawHub, drawLilyPad, drawLinkBadge, drawLotus, drawMoonstone, drawSeal, hexPath } from './draw';
 import { type Layout, type Rect, cellAt, cellCenter, fitLayout } from './layout';
 
@@ -32,6 +33,12 @@ export class Renderer {
   private turns = new Map<number, Turn>();
   private bloom: number[] = [];
   private wave = -1;
+  /** Moment (temps du rendu) où chaque tuile s'allume à l'écran : la lumière court de case en case. */
+  private litAt: number[] = [];
+  private wasLit: boolean[] = [];
+  private srcDist: number[] = [];
+  private dawnAt = -1;
+  private pending: { at: number; fn: () => void }[] = [];
   private w = 1;
   private h = 1;
   private dpr = 1;
@@ -77,6 +84,11 @@ export class Renderer {
     this.turns.clear();
     this.wave = -1;
     this.bloom = s ? s.puzzle.tiles.map((_, i) => (s.evaluation.lotusOk[i] ? 1 : 0)) : [];
+    this.litAt = s ? s.puzzle.tiles.map(() => -1e9) : [];
+    this.wasLit = s ? s.puzzle.tiles.map((_, i) => s.evaluation.light[i].some((l) => l !== 0)) : [];
+    this.srcDist = s ? distanceToSources(s.puzzle.tiles.map((t) => t.cell), s.puzzle.tiles.filter((t) => t.kind === 'source').map((t) => t.cell)) : [];
+    this.dawnAt = -1;
+    this.pending = [];
     this.relayout();
   }
 
@@ -135,6 +147,36 @@ export class Renderer {
     return t.from * (1 - e);
   }
 
+  /**
+   * Les tuiles que le dernier geste vient d'allumer s'allument l'une après l'autre en partant de
+   * `origin` (la tuile touchée ; -1 : toutes d'un coup, après annuler ou un indice).
+   */
+  lightFrom(origin: number) {
+    const s = this.session;
+    if (!s) return;
+    const from = origin >= 0 ? s.puzzle.tiles[origin].cell : null;
+    s.puzzle.tiles.forEach((t, i) => {
+      const lit = s.evaluation.light[i].some((l) => l !== 0);
+      if (lit && !this.wasLit[i]) this.litAt[i] = this.time + lightDelay(from ? hexDistance(t.cell, from) : 0, this.options.reducedMotion);
+      this.wasLit[i] = lit;
+    });
+  }
+
+  /** Secondes avant que la tuile `i` ne s'allume à l'écran. */
+  delayOf(i: number): number {
+    return Math.max(0, (this.litAt[i] ?? 0) - this.time);
+  }
+
+  /** Secondes avant que toute la lumière du dernier geste ne soit arrivée. */
+  get lightPending(): number {
+    return this.litAt.reduce((m, t) => Math.max(m, t - this.time), 0);
+  }
+
+  /** Vue de l'extérieur (parcours automatisé). */
+  get flowState(): { pending: number; dawn: number } {
+    return { pending: this.lightPending, dawn: this.dawnAt < 0 ? 0 : dawn(this.time - this.dawnAt) };
+  }
+
   /** Ondulation et pétales quand un lotus éclot. */
   celebrateLotus(i: number) {
     const s = this.session;
@@ -147,14 +189,18 @@ export class Renderer {
   /** Vague de lumière sur tout le jardin à la victoire. */
   celebrateWin() {
     this.wave = this.time;
+    this.dawnAt = this.time + 0.3;
     const s = this.session;
     if (!s) return;
-    s.puzzle.tiles.forEach((t, i) => {
-      if (t.kind === 'lotus') {
-        const p = this.tileCenter(i);
-        this.ambience.scatterPetals(p.x, p.y, t.light, this.options.reducedMotion ? 2 : 12);
-      }
-    });
+    const lotus = s.puzzle.tiles.flatMap((t, i) => (t.kind === 'lotus' ? [i] : []));
+    // Les lotus s'ouvrent dans l'ordre où la vague, partie des pierres de lune, les atteint.
+    for (const { tile, at } of bloomSchedule(lotus, this.srcDist, this.options.reducedMotion)) {
+      this.pending.push({ at: this.time + at, fn: () => {
+        const p = this.tileCenter(tile);
+        this.ambience.scatterPetals(p.x, p.y, s.puzzle.tiles[tile].light, this.options.reducedMotion ? 2 : 12);
+        this.ambience.ripple(p.x, p.y, this.layout.size * 2);
+      } });
+    }
     const c = { x: this.layout.ox, y: this.layout.oy };
     this.ambience.ripple(c.x, c.y, Math.max(this.w, this.h) * 0.6);
   }
@@ -184,9 +230,38 @@ export class Renderer {
     this.ambience.drawBack(ctx);
     if (this.session) {
       ctx.drawImage(this.base, 0, 0, this.w, this.h);
+      this.lightFrom(-1);
       this.drawLive(ctx, dt);
+      const due = this.pending.filter((p) => p.at <= this.time);
+      this.pending = this.pending.filter((p) => p.at > this.time);
+      for (const p of due) p.fn();
+      this.drawDawn(ctx);
     }
     this.ambience.drawFront(ctx, this.time);
+  }
+
+  /** L'aube se lève sur l'étang apaisé : une lueur chaude monte derrière le jardin. */
+  private drawDawn(ctx: CanvasRenderingContext2D) {
+    if (this.dawnAt < 0) return;
+    const k = dawn(this.time - this.dawnAt);
+    if (k <= 0) return;
+    const cx = this.area.x + this.area.w / 2;
+    const cy = this.area.y + this.area.h / 2;
+    const r = Math.max(this.w, this.h) * 0.75;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(255, 214, 150, ${0.2 * k})`);
+    g.addColorStop(0.5, `rgba(255, 170, 120, ${0.08 * k})`);
+    g.addColorStop(1, 'rgba(255, 170, 120, 0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, this.w, this.h);
+    const sky = ctx.createLinearGradient(0, 0, 0, this.h * 0.45);
+    sky.addColorStop(0, `rgba(255, 190, 140, ${0.14 * k})`);
+    sky.addColorStop(1, 'rgba(255, 190, 140, 0)');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, this.w, this.h * 0.45);
+    ctx.restore();
   }
 
   private adaptQuality(dt: number) {
@@ -202,7 +277,6 @@ export class Renderer {
     const size = this.layout.size;
     const glow = this.ambience.quality > 0.55;
     const tiles = s.puzzle.tiles;
-    const center = { q: 0, r: 0 };
     const waveR = this.wave >= 0 ? (this.time - this.wave) * 7 : -1;
     for (let i = 0; i < tiles.length; i++) {
       const t = tiles[i];
@@ -214,15 +288,17 @@ export class Renderer {
         ang = this.turnOffset(turn);
         if (Math.abs(ang) < 0.0005) this.turns.delete(i);
       }
+      // La lumière n'est pas encore arrivée jusqu'ici : la tuile reste éteinte pour l'instant.
+      const waiting = this.time < (this.litAt[i] ?? 0);
       if (t.kind === 'lotus') {
-        const target = ev.lotusOk[i] ? 1 : 0;
+        const target = ev.lotusOk[i] && !waiting ? 1 : 0;
         this.bloom[i] += (target - this.bloom[i]) * Math.min(1, dt * (this.options.reducedMotion ? 20 : 4));
       }
       ctx.save();
       ctx.translate(x, y);
       if (this.pressed === i) ctx.scale(0.94, 0.94);
       // Halo sous les tuiles éclairées.
-      const lights = ev.light[i];
+      const lights = waiting ? ev.light[i].map(() => 0) : ev.light[i];
       const lit = lights.reduce((m, l) => m | l, 0);
       if (lit && glow) {
         ctx.save();
@@ -233,7 +309,7 @@ export class Renderer {
         ctx.restore();
       }
       if (waveR >= 0) {
-        const d = hexDistance(t.cell, center);
+        const d = this.srcDist[i] ?? 0;
         const k = 1 - Math.min(1, Math.abs(d - waveR) / 1.5);
         if (k > 0) {
           ctx.save();
@@ -243,6 +319,15 @@ export class Renderer {
           ctx.drawImage(glowSprite('#fff6e4'), -gs / 2, -gs / 2, gs, gs);
           ctx.restore();
         }
+      }
+      const fl = glow && lit ? flare(this.time - (this.litAt[i] ?? -1e9)) : 0;
+      if (fl > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = fl * 0.75;
+        const gs = size * 2.2;
+        ctx.drawImage(glowSprite(lightHex(lit)), -gs / 2, -gs / 2, gs, gs);
+        ctx.restore();
       }
       ctx.rotate(ang);
       const masks = s.board.masks(i, s.rots[i]);
