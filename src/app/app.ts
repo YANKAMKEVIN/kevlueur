@@ -11,6 +11,7 @@ import { levelUnlocked, nextLevel } from '../game/progress';
 import { CLOCKWISE, Session } from '../game/session';
 import type { SceneKey } from '../render/backdrop';
 import { Renderer } from '../render/renderer';
+import { type Insets, LIFT_MS, liftArea } from '../render/layout';
 import { type SaveData, browserKV, load, store } from '../save/save';
 import { COACH_HAND, basinsScreen, gameHud, gardensScreen, settingsScreen, titleScreen, winCard } from '../ui/screens';
 import { verseFor } from '../ui/verses';
@@ -43,6 +44,8 @@ export class App {
   par = 0;
   /** Tuile désignée par la main fantôme (premier geste), sinon -1. */
   coach = -1;
+  /** Place du jardin hors feuille de réussite (sous le bandeau, au-dessus des outils). */
+  areaBase: Insets = { top: 0, bottom: 0 };
   lastTick = performance.now();
   saveTimer = 0;
   overlay: string | null = null;
@@ -195,7 +198,30 @@ export class App {
     const head = (this.ui.querySelector('.hud-tip') ?? this.ui.querySelector('.hud-top')) as HTMLElement;
     const top = head.getBoundingClientRect().bottom + 14;
     const bottom = innerHeight - (this.ui.querySelector('.hud-bottom') as HTMLElement).getBoundingClientRect().top + 14;
-    this.renderer.setArea(top, bottom);
+    this.areaBase = { top, bottom };
+    const sheet = this.overlay === 'win' ? this.ui.querySelector('.card.win') : null;
+    if (sheet) this.liftGarden(false);
+    else this.renderer.setArea(top, bottom);
+  }
+
+  /** Feuille de réussite ouverte : le jardin apaisé remonte entier au-dessus d'elle (voir render/layout.ts). */
+  liftGarden(animate = true) {
+    const sheet = this.ui.querySelector('.card.win') as HTMLElement | null;
+    if (!sheet) return;
+    const base = this.areaBase;
+    // la feuille est posée au ras du bas ; sa hauteur suffit (son rectangle bouge pendant qu'elle glisse)
+    const sheetTop = innerHeight - sheet.offsetHeight;
+    const s = this.session;
+    const still = !animate || BOT || this.save.settings.reducedMotion;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      if (this.session !== s || this.overlay !== 'win') return;
+      const k = still ? 1 : (now - t0) / LIFT_MS;
+      const a = liftArea(base, sheetTop, innerHeight, k);
+      this.renderer.setArea(a.top, a.bottom);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step(t0);
   }
 
   /** Main fantôme sur la tuile du premier geste ; le reste du bassin s'assombrit. */
@@ -297,6 +323,7 @@ export class App {
       () => {
         if (this.session !== s) return;
         this.overlayHtml(winCard({ praise, feat, reward, title, verse, taps: s.taps, seconds: this.elapsed, hints: s.hints, hasNext, chapterDone }), 'win');
+        this.liftGarden();
       },
       BOT ? 250 : 1900 + arrive * 1000,
     );

@@ -22,6 +22,10 @@ Un étang de nuit pavé de tuiles hexagonales en verre. Touchez une tuile pour l
 
 ![Avant / après : la lumière qui court](docs/captures/ordi-avant-apres.webp)
 
+- **Le bassin reste en vue** (version 1.5) : à la victoire, la carte devient une feuille du bas compacte qui glisse depuis le bord ; le jardin illuminé remonte entier au-dessus d'elle au lieu de disparaître sous un voile (`liftArea` dans `src/render/layout.ts`, testé dans `tests/layout.test.ts`). Le bouton « Bassin suivant » reste sous le pouce, à 75 % de la hauteur, et le haïku ferme la feuille. Les outils s'effacent, il n'y a plus rien à tourner.
+
+![Avant / après : la feuille de réussite](docs/captures/reussite-avant-apres.webp)
+
 Chaque bassin est soluble **par pure déduction** (aucun essai à l'aveugle) : c'est vérifié par le solveur dans les tests.
 
 ## Appli Android

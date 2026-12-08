@@ -46,3 +46,29 @@ export function cellCenter(l: Layout, c: Hex): { x: number; y: number } {
 export function cellAt(l: Layout, x: number, y: number): Hex {
   return pixelToHex(x - l.ox, y - l.oy, l.size);
 }
+
+/** Marges du jardin à l'écran : espace réservé en haut (bandeau) et en bas (outils ou feuille). */
+export interface Insets {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/** Durée de la montée du jardin quand la feuille de réussite s'ouvre (ms). */
+export const LIFT_MS = 520;
+
+/** Montée douce (easeOutCubic) : file au départ, se pose sans à-coup. */
+export function liftEase(k: number): number {
+  const t = Math.max(0, Math.min(1, k));
+  return 1 - (1 - t) ** 3;
+}
+
+/**
+ * Le jardin remonte au-dessus de la feuille de réussite (version 1.5) : à k = 0 il garde sa place,
+ * à k = 1 il tient entier entre le bandeau et le haut de la feuille. Il ne descend jamais et garde
+ * au moins `minH` pixels de haut, même si la feuille est très haute (téléphone couché).
+ */
+export function liftArea(base: Insets, sheetTop: number, viewH: number, k: number, gap = 12, minH = 120): Insets {
+  const room = Math.max(0, viewH - base.top - minH);
+  const target = Math.min(room, Math.max(base.bottom, viewH - sheetTop + gap));
+  return { top: base.top, bottom: base.bottom + (target - base.bottom) * liftEase(k) };
+}

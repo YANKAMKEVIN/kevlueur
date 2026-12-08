@@ -611,13 +611,109 @@ input:focus-visible {
   margin-top: 8px;
 }
 
-/* Bassin apaisé : la carte se pose en bas, le bouton principal sous le pouce (75 % de la hauteur). */
+/* Bassin apaisé (version 1.5) : une vraie feuille du bas, compacte, le bouton principal sous le pouce
+   (75 % de la hauteur), le haïku en pied de feuille, et le jardin illuminé remonte entier au-dessus
+   d'elle (voir liftArea), sans voile qui l'éteigne. */
 .veil[data-screen='win'] {
   align-items: end;
+  padding: 0;
+  background: linear-gradient(to bottom, transparent 0%, transparent 45%, rgba(4, 7, 16, 0.6) 75%, rgba(4, 7, 16, 0.75) 100%);
 }
 
 .card.win {
-  margin-bottom: max(0px, calc(24.5dvh - 134px));
+  width: min(480px, 100%);
+  padding: 14px 18px 0;
+  border-radius: 26px 26px 0 0;
+  border-bottom: 0;
+  box-shadow: 0 -14px 50px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 211, 110, 0.18) inset;
+  animation: sheet 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(40%);
+  }
+}
+
+.card.win::before {
+  content: '';
+  display: block;
+  width: 38px;
+  height: 4px;
+  margin: -4px auto 8px;
+  border-radius: 2px;
+  background: rgba(255, 211, 110, 0.45);
+}
+
+.card.win h2 {
+  margin: 0 0 4px;
+  font-size: 25px;
+}
+
+.card.win .stats {
+  gap: 0;
+  margin: 8px auto 12px;
+  width: fit-content;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+}
+
+.card.win .stats span {
+  padding: 5px 16px;
+}
+
+.card.win .stats span + span {
+  border-left: 1px solid var(--line);
+}
+
+.card.win .stats b {
+  font-size: 19px;
+}
+
+.card.win .reward {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.card.win .menu {
+  gap: 8px;
+}
+
+.card.win .menu .btn.big {
+  min-height: 52px;
+}
+
+.card.win .menu .btn:not(.primary) {
+  min-height: 44px;
+  padding-block: 8px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--dim);
+}
+
+/* Le haïku ferme la feuille ; sa hauteur place le centre du bouton principal à 75 % de l'écran
+   (25 % moins demi-bouton 26, écart 8 et bouton secondaire 44). */
+.card.win .coda {
+  box-sizing: border-box;
+  min-height: max(0px, calc(25dvh - 78px));
+  margin: 0;
+  padding: 8px 0 calc(12px + var(--safe-b, 0px));
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 1.45;
+  animation: seq 0.6s ease both;
+  animation-delay: 1.6s;
+}
+
+/* Les outils du bassin s'effacent : il n'y a plus rien à tourner. */
+.screen[data-screen='game']:has(~ .veil[data-screen='win']) .hud-bottom,
+.screen[data-screen='game']:has(~ .veil[data-screen='win']) .hud-tip {
+  opacity: 0;
+  transition: opacity 0.35s ease;
 }
 
 /* Les lignes arrivent l'une après l'autre (300 ms), la prochaine récompense en dernier. */

@@ -121,9 +121,16 @@ async function grille(page, t0) {
   check(file.at(-1).cls === 'reward' && file.every((f, k) => k === 0 || Math.abs(f.d - file[k - 1].d - 0.3) < 0.001), `carte de réussite : ${file.length} lignes en file, la prochaine récompense en dernier`);
   check((await page.$eval('.card.win .feat', (el) => el.textContent)) === 'Un seul geste, et tout s’éclaire.', 'la carte nomme la réussite');
   check(/bassins pour ouvrir/.test(await page.$eval('.card.win .reward', (el) => el.textContent)), 'la carte annonce le prochain jardin');
+  await page.waitForTimeout(700); // la feuille finit de glisser
   const suite = await page.$eval('[data-action="next"]', (el) => el.getBoundingClientRect().toJSON());
   const cs = (suite.y + suite.height / 2) / h;
   check(suite.width >= 240 && suite.height >= 52 && cs >= 0.72 && cs <= 0.79, `« Bassin suivant » : ${Math.round(suite.width)} × ${Math.round(suite.height)} px à ${(cs * 100).toFixed(1)} % de la hauteur`);
+  const feuille = await page.$eval('.card.win', (el) => el.getBoundingClientRect().top);
+  const jardin = await page.evaluate(() => {
+    const r = window.__kevlueur.tileSize();
+    return Math.max(...window.__kevlueur.tiles().map((t) => t.y)) + r;
+  });
+  check(jardin <= feuille, `le bassin apaisé reste entier au-dessus de la feuille (${Math.round(jardin)} ≤ ${Math.round(feuille)} px)`);
   await lisible(page, ['.card.win .eyebrow', '.card.win h2', '.card.win .verse', '.card.win .feat', '.card.win .stats span', '.card.win .reward', '[data-action="after-win"]'], CARTE, 'carte de réussite');
   await page.waitForTimeout(2000);
   await page.screenshot({ path: join(OUT, '23_mobile_reussite.png') });
@@ -251,11 +258,12 @@ try {
   await mp.evaluate(() => window.__kevlueur.open(4, 11));
   await mp.waitForTimeout(400);
   await mp.screenshot({ path: join(OUT, '25_mobile_grand_bassin.png') });
+  // mesurée pendant la partie : une fois apaisé, le jardin rapetisse pour remonter au-dessus de la feuille
+  const size = await mp.evaluate(() => window.__kevlueur.tileSize());
+  check(size >= 20, `tuiles assez grandes pour le doigt (${size.toFixed(1)} px de rayon)`);
   await solveCurrent(mp, tapTouch);
   await mp.waitForTimeout(500);
   await mp.screenshot({ path: join(OUT, '26_mobile_grand_bassin_apaise.png') });
-  const size = await mp.evaluate(() => window.__kevlueur.tileSize());
-  check(size >= 20, `tuiles assez grandes pour le doigt (${size.toFixed(1)} px de rayon)`);
   const tiles = await mp.evaluate(() => window.__kevlueur.tiles());
   const vw = await mp.evaluate(() => innerWidth);
   check(tiles.every((t) => t.x > 0 && t.x < vw), 'tout le jardin tient dans l’écran du téléphone');
