@@ -120,7 +120,6 @@ export function winCard(w: WinInfo): string {
       <div class="seq">
         <div class="eyebrow">${esc(w.praise)}</div>
         <h2>${esc(w.title)}</h2>
-        <p class="verse">${w.verse.map(esc).join('<br>')}</p>
         <p class="feat">${esc(w.feat)}</p>
         <div class="stats"><span><b>${w.taps}</b>${w.taps > 1 ? 'gestes' : 'geste'}</span><span><b>${fmtTime(w.seconds)}</b>temps</span><span><b>${w.hints}</b>${w.hints > 1 ? 'indices' : 'indice'}</span></div>
         <p class="reward">${ICONS.lotus}<span>${esc(w.reward)}</span></p>
@@ -129,6 +128,7 @@ export function winCard(w: WinInfo): string {
         ${w.hasNext ? '<button class="btn primary big" data-action="next">Bassin suivant</button>' : ''}
         <button class="btn" data-action="after-win">${w.hasNext ? 'Revenir aux jardins' : 'Retour'}</button>
       </div>
+      <p class="verse coda">${w.verse.map(esc).join('<br>')}</p>
     </div>
   </div>`;
 }
