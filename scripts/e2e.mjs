@@ -254,6 +254,45 @@ try {
     await mp.waitForFunction(() => !window.__kevlueur.solved());
   }
   await mp.screenshot({ path: join(OUT, '24_mobile_jeu.png') });
+
+  // ——— Bassin du jour : la carte de l'accueil, la série qui grandit d'un jour à l'autre ———
+  const jourA = async (day) => {
+    await mp.waitForTimeout(500);
+    await mp.goto(`${URL_BASE}&jour=${day}`);
+    await mp.waitForFunction(() => window.__kevlueur);
+    await mp.waitForSelector('.daily');
+  };
+  await jourA('2026-12-09');
+  await mp.waitForTimeout(700);
+  const h = mp.viewportSize().height;
+  const boxes = await mp.evaluate(() => ['.tagline', '.daily', '[data-action="continue"]'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
+  const [tag, carte, principal] = boxes;
+  const centreJ = (principal.y + principal.height / 2) / h;
+  check(carte.y >= tag.bottom && carte.bottom <= principal.y, 'accueil : la carte du bassin du jour tient entre le titre et le bouton principal');
+  check(centreJ >= 0.72 && centreJ <= 0.79, `avec la carte du jour, le bouton principal reste à ${(centreJ * 100).toFixed(1)} % de la hauteur`);
+  check((await mp.$$eval('.week .day', (els) => els.length)) === 7 && (await mp.$$eval('.week .day.today', (els) => els.length)) === 1, 'la semaine montre 7 jours et désigne aujourd’hui');
+  await lisible(mp, ['.daily-text b', '.daily-text small', '.daily-streak, .daily-text b'], CARTE, 'carte du jour');
+  await mp.screenshot({ path: join(OUT, '27_mobile_titre_jour.png') });
+  await mp.tap('.daily');
+  await mp.waitForFunction(() => window.__kevlueur.levelId() === 'jour-2026-12-09');
+  await solveCurrent(mp, tapTouch);
+  await mp.waitForSelector('.reward.streak .day.today.done');
+  check((await mp.$eval('.reward.streak', (el) => el.textContent)).includes('Première lueur'), 'bassin du jour apaisé : la série commence et la pastille du jour s’allume');
+  await mp.waitForTimeout(1900);
+  await mp.screenshot({ path: join(OUT, '28_mobile_jour_apaise.png') });
+  await mp.tap('[data-action="after-win"]');
+  await mp.waitForSelector('.daily.done');
+  check((await mp.$eval('.daily-streak b', (el) => el.textContent)) === '1', 'accueil : « Apaisé aujourd’hui », série de 1 jour');
+  await jourA('2026-12-10');
+  check(!(await mp.$('.daily.done')), 'le lendemain, un nouveau bassin du jour attend');
+  await mp.tap('.daily');
+  await mp.waitForFunction(() => window.__kevlueur.levelId() === 'jour-2026-12-10');
+  await solveCurrent(mp, tapTouch);
+  await mp.waitForSelector('.reward.streak');
+  check((await mp.$eval('.reward.streak', (el) => el.textContent)).includes('Série de 2 jours'), 'deux jours d’affilée : « Série de 2 jours »');
+  await mp.tap('[data-action="continue"]');
+  await mp.waitForFunction(() => window.__kevlueur.screen() === 'game' && !window.__kevlueur.levelId().startsWith('jour-'));
+  check(true, '« Continuer le jardin » reprend les bassins après celui du jour');
   // Le plus grand bassin du jeu doit rester jouable au doigt.
   await mp.evaluate(() => window.__kevlueur.open(4, 11));
   await mp.waitForTimeout(400);

@@ -17,11 +17,12 @@ import { COACH_HAND, basinsScreen, gameHud, gardensScreen, settingsScreen, title
 import { verseFor } from '../ui/verses';
 import type { ActionRetour, EtatRetour } from '../native/retour';
 import { runAction } from './actions';
+import { dailyView, winDaily } from './daily';
 import { debugHooks } from './debug';
 import { bindInput } from './input';
 import { artUrl, thumb } from './thumb';
 
-type Current = { kind: 'level'; chapter: number; level: number } | { kind: 'infinite'; n: number };
+type Current = { kind: 'level'; chapter: number; level: number } | { kind: 'infinite'; n: number } | { kind: 'daily'; day: string; chapter: number };
 type Screen = 'title' | 'gardens' | 'basins' | 'settings' | 'game';
 
 const BOT = new URLSearchParams(location.search).has('bot');
@@ -84,7 +85,8 @@ export class App {
     let key: SceneKey = 'titre';
     let tint = '#ffd9a0';
     if (this.screen === 'game' || this.screen === 'basins') {
-      const ch = this.current?.kind === 'infinite' ? this.current.n % CHAPTERS.length : this.chapter;
+      const c = this.current;
+      const ch = c?.kind === 'infinite' ? c.n % CHAPTERS.length : c?.kind === 'daily' ? c.chapter : this.chapter;
       key = CHAPTERS[ch].art as SceneKey;
       tint = CHAPTERS[ch].tint;
     }
@@ -127,7 +129,7 @@ export class App {
     }
     switch (screen) {
       case 'title':
-        this.ui.innerHTML = titleScreen(this.save);
+        this.ui.innerHTML = titleScreen(this.save, dailyView(this));
         break;
       case 'gardens':
         this.ui.innerHTML = gardensScreen(this.save, (k) => (this.art.get(k) ? artUrl(k) : thumb(k)));
@@ -246,7 +248,7 @@ export class App {
   get currentId(): string | null {
     const c = this.current;
     if (!c) return null;
-    return c.kind === 'level' ? levelId(c.chapter, c.level) : `infini-${c.n}`;
+    return c.kind === 'level' ? levelId(c.chapter, c.level) : c.kind === 'daily' ? `jour-${c.day}` : `infini-${c.n}`;
   }
 
   updateHud() {
@@ -291,7 +293,8 @@ export class App {
     this.save.stats.lotus += s.evaluation.lotusTotal;
     this.save.stats.seconds += Math.round(this.elapsed);
     let chapterDone = false;
-    let title = 'Jardin infini';
+    let title = c.kind === 'daily' ? 'Bassin du jour' : 'Jardin infini';
+    const daily = c.kind === 'daily' ? winDaily(this, c.day) : undefined;
     let verse: readonly string[] = verseFor(id);
     if (c.kind === 'level') {
       const prev = this.save.completed[id];
@@ -301,7 +304,7 @@ export class App {
       chapterDone = ch.levels.every((_, l) => this.save.completed[levelId(c.chapter, l)]);
       title = `${ch.name} · ${c.level + 1}`;
       if (chapterDone && !prev) verse = ch.haiku;
-    } else {
+    } else if (c.kind === 'infinite') {
       this.save.infinite.solved++;
       this.save.infinite.next = Math.max(this.save.infinite.next, c.n + 1);
     }
@@ -315,14 +318,14 @@ export class App {
       if (this.save.settings.haptics) navigator.vibrate?.([10, 60, 14, 60, 24]);
     }, arrive * 1000);
     this.updateHud();
-    const hasNext = c.kind === 'infinite' || nextLevel(this.save, c.chapter, c.level) !== null;
+    const hasNext = c.kind !== 'level' || nextLevel(this.save, c.chapter, c.level) !== null;
     const praise = winTitle(id, s.taps, chapterDone);
     const feat = performanceLine({ taps: s.taps, par: this.par, hints: s.hints, seconds: this.elapsed, lotus: s.evaluation.lotusTotal });
     const reward = nextReward(this.save, c.kind === 'level' ? c.chapter : null);
     setTimeout(
       () => {
         if (this.session !== s) return;
-        this.overlayHtml(winCard({ praise, feat, reward, title, verse, taps: s.taps, seconds: this.elapsed, hints: s.hints, hasNext, chapterDone }), 'win');
+        this.overlayHtml(winCard({ praise, feat, reward, title, verse, taps: s.taps, seconds: this.elapsed, hints: s.hints, hasNext, chapterDone, daily }), 'win');
         this.liftGarden();
       },
       BOT ? 250 : 1900 + arrive * 1000,
@@ -333,6 +336,7 @@ export class App {
     const c = this.current;
     if (!c) return this.show('title');
     if (c.kind === 'infinite') return this.openInfinite(c.n + 1);
+    if (c.kind === 'daily') return this.continueGame();
     const nx = nextLevel(this.save, c.chapter, c.level);
     if (!nx) return this.show('gardens');
     if (nx.chapter !== c.chapter) this.toast(`Nouveau jardin : ${CHAPTERS[nx.chapter].name}`);

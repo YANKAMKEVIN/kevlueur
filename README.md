@@ -26,6 +26,10 @@ Un étang de nuit pavé de tuiles hexagonales en verre. Touchez une tuile pour l
 
 ![Avant / après : la feuille de réussite](docs/captures/reussite-avant-apres.webp)
 
+- **Bassin du jour** (version 1.6) : après trois bassins, l'accueil montre la carte du jour, avec un bassin neuf chaque jour, le même toute la journée, pris dans un jardin déjà ouvert (on n'y croise que des règles connues). La carte affiche aussi la série de jours d'affilée et la semaine du lundi au dimanche, avec un lotus doré pour chaque jour apaisé. À la victoire, la pastille du jour s'allume sur la feuille de réussite (le geste rituel), qui annonce la série et le rendez-vous du lendemain ; « Continuer le jardin » reprend ensuite les bassins. Le code est dans `src/game/daily.ts` et `src/app/daily.ts`, testé dans `tests/daily.test.ts` et dans le parcours mobile. La série est gardée dans la sauvegarde ; une ancienne sauvegarde reste valide.
+
+![Avant / après : le bassin du jour](docs/captures/tour3-bassin-du-jour.webp)
+
 Chaque bassin est soluble **par pure déduction** (aucun essai à l'aveugle) : c'est vérifié par le solveur dans les tests.
 
 ## Appli Android
