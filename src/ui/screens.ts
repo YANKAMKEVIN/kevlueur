@@ -24,8 +24,8 @@ export function titleScreen(save: SaveData): string {
   return `
   <section class="screen" data-screen="title">
     <div class="title-wrap">
-      <h1 class="logo">Kevlueur</h1>
-      <p class="tagline">Le Jardin des Lueurs</p>
+      <h1 class="logo">Douce Lueur</h1>
+      <p class="tagline">Puzzles calmes à éclairer</p>
       <div class="menu">
         <button class="btn primary big" data-action="continue">${started ? 'Continuer' : 'Entrer dans le jardin'}</button>
         <div class="menu-row">
@@ -147,7 +147,7 @@ export function settingsScreen(save: SaveData): string {
       ${sw('reducedMotion', s.reducedMotion, 'Mouvements réduits', 'moins d’animations et de pétales')}
       ${sw('haptics', s.haptics, 'Vibrations', 'un léger retour au toucher')}
       <div class="row"><label>Progression<small>${totalDone(save)} bassins apaisés · ${save.stats.taps} gestes</small></label><button class="btn danger" data-action="wipe">Effacer</button></div>
-      <p class="credits">Kevlueur · un jeu de Kevin · musique et sons générés en direct</p>
+      <p class="credits">Douce Lueur · un jeu de Kevin · musique et sons générés en direct</p>
     </div>
   </section>`;
 }
