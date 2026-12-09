@@ -5,6 +5,7 @@
  * la copie de secours, puis sur une partie neuve.
  */
 import { parseLevelId } from '../gen/levels';
+import { DAY_RE, type DailyState, freshDaily } from '../game/daily';
 
 export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'kevlueur.save';
@@ -30,6 +31,8 @@ export interface SaveData {
   progress: Record<string, number[]>;
   /** Prochain bassin du jardin infini et nombre de bassins terminés. */
   infinite: { next: number; solved: number };
+  /** Bassin du jour : série de jours d'affilée et jours apaisés récents. */
+  daily: DailyState;
   settings: Settings;
   stats: { taps: number; seconds: number; lotus: number };
   lastLevel: string | null;
@@ -54,6 +57,7 @@ export const freshSave = (): SaveData => ({
   completed: {},
   progress: {},
   infinite: { next: 0, solved: 0 },
+  daily: freshDaily(),
   settings: defaultSettings(),
   stats: { taps: 0, seconds: 0, lotus: 0 },
   lastLevel: null,
@@ -104,12 +108,17 @@ export function validate(raw: unknown): SaveData {
     out.completed[id] = { taps: count(r.taps), seconds: count(r.seconds), hints: count(r.hints) };
   }
   for (const [id, rots] of Object.entries((d.progress as Raw) ?? {})) {
-    if (!/^([a-z]+-\d+|infini-\d+)$/.test(id) || !Array.isArray(rots) || rots.length > 200) continue;
+    if (!/^([a-z]+-\d+|infini-\d+|jour-\d{4}-\d{2}-\d{2})$/.test(id) || !Array.isArray(rots) || rots.length > 200) continue;
     if (!rots.every((r) => Number.isInteger(r) && r >= 0 && r < 6)) continue;
     out.progress[id] = rots as number[];
   }
   const inf = (d.infinite as Raw) ?? {};
   out.infinite = { next: count(inf.next), solved: count(inf.solved) };
+  const dl = (d.daily as Raw) ?? {};
+  const days = Array.isArray(dl.days) ? dl.days.filter((x): x is string => typeof x === 'string' && DAY_RE.test(x)).slice(-14) : [];
+  const last = typeof dl.last === 'string' && DAY_RE.test(dl.last) ? dl.last : null;
+  out.daily = { last, streak: last ? count(dl.streak) : 0, best: count(dl.best), days };
+  out.daily.best = Math.max(out.daily.best, out.daily.streak);
   const s = (d.settings as Raw) ?? {};
   const def = defaultSettings();
   out.settings = {

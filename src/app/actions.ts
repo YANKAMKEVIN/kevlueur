@@ -3,6 +3,7 @@ import { chapterUnlocked } from '../game/progress';
 import { freshSave } from '../save/save';
 import { confirmCard } from '../ui/screens';
 import type { App } from './app';
+import { openDaily } from './daily';
 
 export function runAction(app: App, name: string, el?: HTMLElement) {
   app.sound.unlock();
@@ -22,6 +23,8 @@ export function runAction(app: App, name: string, el?: HTMLElement) {
     }
     case 'level':
       return app.openLevel(Number(el?.dataset.chapter), Number(el?.dataset.level));
+    case 'daily':
+      return openDaily(app);
     case 'infinite':
       return app.openInfinite(app.save.infinite.next);
     case 'leave':

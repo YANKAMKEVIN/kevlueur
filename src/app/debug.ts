@@ -2,6 +2,7 @@
 import type { SaveData } from '../save/save';
 import { solve } from '../solver/solver';
 import type { App } from './app';
+import { openDaily } from './daily';
 
 export function debugHooks(app: App, bot: boolean) {
   return {
@@ -27,6 +28,8 @@ export function debugHooks(app: App, bot: boolean) {
     flow: () => app.renderer.flowState,
     /** Ouvre un bassin (parcours automatisé uniquement). */
     open: (chapter: number, level: number) => (bot ? app.openLevel(chapter, level, true) : undefined),
+    /** Ouvre le bassin du jour. */
+    daily: () => openDaily(app),
     /** Plan d'appuis calculé par le solveur à partir des tuiles visibles. */
     plan: (): [number, number][] => {
       const s = app.session;

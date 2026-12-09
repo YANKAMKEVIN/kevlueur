@@ -240,3 +240,22 @@ export function buildInfinite(n: number): Puzzle {
   }
   return generate(specFor(id, { shape: hex(2), trees: [t([WHITE], 2)] }, hashSeed(`kevlueur:${id}`)));
 }
+
+/**
+ * Bassin du jour : la recette d'un bassin des jardins (`chapter`, `level`),
+ * tirée avec une graine propre au jour, donc une disposition neuve.
+ */
+export function buildDaily(day: string, chapter: number, level: number): Puzzle {
+  const id = `jour-${day}`;
+  const base = CHAPTERS[chapter].levels[level];
+  const seed = hashSeed(`kevlueur:${id}`);
+  for (let drop = 0; drop < base.trees.length; drop++) {
+    const recipe = { ...base, trees: base.trees.slice(0, base.trees.length - drop) };
+    try {
+      return generate(specFor(id, recipe, seed));
+    } catch {
+      /* recette suivante */
+    }
+  }
+  return generate(specFor(id, { shape: hex(2), trees: [t([WHITE], 2)] }, seed));
+}
