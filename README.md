@@ -30,6 +30,10 @@ Un étang de nuit pavé de tuiles hexagonales en verre. Touchez une tuile pour l
 
 ![Avant / après : le bassin du jour](docs/captures/tour3-bassin-du-jour.webp)
 
+- **Les jardins peints** (version 1.8) : le titre et les cinq jardins ont maintenant leur illustration peinte à la gouache et à l'aquarelle (étang de nuit, une scène par mécanique : l'aube, les trois lunes, les pierres sculptées, les ponts de verre, les pavillons jumeaux). Elles servent de fond à l'accueil, aux cartes des jardins et aux bassins (`public/art/`, prompts dans `art/prompts/`). Le décor peint au code reste en secours si une image manque. Contrôle : `tests/art.test.ts`.
+
+![Avant / après : les jardins peints](docs/captures/jardins-peints-avant-apres.webp)
+
 Chaque bassin est soluble **par pure déduction** (aucun essai à l'aveugle) : c'est vérifié par le solveur dans les tests.
 
 ## Appli Android
