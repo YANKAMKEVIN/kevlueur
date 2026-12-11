@@ -1,6 +1,7 @@
 /** Entrées du joueur : doigt et souris sur le bassin, boutons, clavier, vie de la page. */
 import { CLOCKWISE } from '../game/session';
 import type { App } from './app';
+import { showVitrine } from './vitrine';
 
 export function bindInput(app: App) {
   const canvas = app.renderer.canvas;
@@ -46,6 +47,7 @@ export function bindInput(app: App) {
       app.fitArea();
       app.placeCoach();
     }
+    if (app.screen === 'title') showVitrine(app);
   });
   document.addEventListener('visibilitychange', () => {
     app.sound.suspend(document.hidden);

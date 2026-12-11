@@ -12,6 +12,7 @@ import type { SceneKey } from './backdrop';
 import { bloomSchedule, dawn, distanceToSources, flare, lightDelay } from './flow';
 import { cellNoise, drawChannel, drawGlass, drawHub, drawLilyPad, drawLinkBadge, drawLotus, drawMoonstone, drawSeal, hexPath } from './draw';
 import { type Layout, type Rect, cellAt, cellCenter, fitLayout } from './layout';
+import { phaseVitrine, planVitrine } from './vitrine';
 
 interface Turn {
   start: number;
@@ -51,6 +52,12 @@ export class Renderer {
   spotlight = -1;
   /** Survol / appui en cours (retour visuel). */
   pressed = -1;
+  /** Rayon maximal d'une tuile (px). */
+  maxTile = 70;
+  /** Vitrine de l'accueil : la lumière s'allume et s'éteint en boucle (voir vitrine.ts). */
+  private vitrineAt = -1;
+  private vitrineCycle = -1;
+  private vitrinePhase = '';
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -89,7 +96,39 @@ export class Renderer {
     this.srcDist = s ? distanceToSources(s.puzzle.tiles.map((t) => t.cell), s.puzzle.tiles.filter((t) => t.kind === 'source').map((t) => t.cell)) : [];
     this.dawnAt = -1;
     this.pending = [];
+    this.vitrineAt = -1;
+    this.maxTile = 70;
     this.relayout();
+  }
+
+  /** Passe la session en vitrine : le jardin résolu s'allume et s'éteint en boucle. */
+  startVitrine(maxTile: number) {
+    this.maxTile = maxTile;
+    this.relayout();
+    this.vitrineAt = this.time;
+    this.vitrineCycle = -1;
+    this.vitrinePhase = '';
+  }
+
+  /** État de la vitrine (parcours automatisé) : cycle, tuiles allumées, lotus ouverts. */
+  get vitrineState(): { active: boolean; cycle: number; allumees: number; lotus: number; tuiles: number } {
+    const tiles = this.session && this.vitrineAt >= 0 ? this.session.puzzle.tiles : [];
+    const allumees = tiles.filter((t, i) => t.kind !== 'stone' && this.time >= this.litAt[i]).length;
+    return { active: tiles.length > 0, tuiles: tiles.length, cycle: this.vitrineCycle, allumees, lotus: tiles.filter((t, i) => t.kind === 'lotus' && this.bloom[i] > 0.5).length };
+  }
+
+  private stepVitrine(s: Session) {
+    const reduced = this.options.reducedMotion;
+    // Mouvement réduit : le jardin reste allumé, sans boucle.
+    const { cycle, phase } = reduced ? { cycle: 0, phase: 'allume' as const } : phaseVitrine(this.time - this.vitrineAt);
+    if (cycle === this.vitrineCycle && phase === this.vitrinePhase) return;
+    this.vitrineCycle = cycle;
+    this.vitrinePhase = phase;
+    const plan = planVitrine(s.puzzle.tiles.map((t) => t.kind), this.srcDist, this.time, phase, this.litAt, reduced);
+    this.litAt = plan.litAt;
+    for (const i of plan.fermer) this.bloom[i] = 0;
+    for (const i of plan.sources) this.ambience.ripple(this.tileCenter(i).x, this.tileCenter(i).y, this.layout.size * 3);
+    for (const { tile, at } of plan.eclosions) this.pending.push({ at, fn: () => this.celebrateLotus(tile) });
   }
 
   private relayout() {
@@ -98,7 +137,7 @@ export class Renderer {
     this.layout = fitLayout(
       s.puzzle.tiles.map((t) => t.cell),
       this.area,
-      Math.min(70, Math.max(this.w, this.h) / 9),
+      Math.min(this.maxTile, Math.max(this.w, this.h) / 9),
     );
     this.renderBase();
   }
@@ -230,7 +269,8 @@ export class Renderer {
     this.ambience.drawBack(ctx);
     if (this.session) {
       ctx.drawImage(this.base, 0, 0, this.w, this.h);
-      this.lightFrom(-1);
+      if (this.vitrineAt >= 0) this.stepVitrine(this.session);
+      else this.lightFrom(-1);
       this.drawLive(ctx, dt);
       const due = this.pending.filter((p) => p.at <= this.time);
       this.pending = this.pending.filter((p) => p.at > this.time);

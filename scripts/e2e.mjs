@@ -89,6 +89,13 @@ async function grille(page, t0) {
   const petits = await page.$$eval('[data-screen="title"] button', (els) => els.map((el) => el.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   check(petits === 0, 'accueil : toutes les commandes font au moins 44 px');
   await lisible(page, ['.tagline', '.footnote', '[data-action="gardens"]', '[data-action="gardens"] small'], NUIT, 'accueil');
+  // Vitrine : un petit jardin résolu s'allume sur l'étang, entre le sous-titre et les boutons, puis s'éteint.
+  await page.waitForFunction(() => { const v = window.__kevlueur.vitrine(); return v.active && v.lotus === 3; }, null, { timeout: 4000 });
+  const v = await page.evaluate(() => window.__kevlueur.vitrine());
+  check(v.active && v.allumees === 19 && v.lotus === 3, `accueil : la vitrine s'allume (${v.allumees} tuiles, ${v.lotus} lotus ouverts)`);
+  const tag = await page.$eval('.tagline', (el) => el.getBoundingClientRect().bottom);
+  const vit = await page.evaluate(() => { const r = window.__kevlueur.vitrineTiles(); return { min: Math.min(...r.map((t) => t.y)), max: Math.max(...r.map((t) => t.y)) }; });
+  check(vit.min > tag && vit.max < b.y, `accueil : la vitrine tient entre le sous-titre et le bouton (${Math.round(vit.min)} … ${Math.round(vit.max)} px)`);
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(OUT, '20_mobile_titre.png') });
 
@@ -230,6 +237,21 @@ try {
   const restored = await page.evaluate(() => window.__kevlueur.save());
   check(Object.keys(restored.completed).length >= 59, 'une sauvegarde abîmée est récupérée depuis la copie de secours');
   await ctx.close();
+
+  // ——— Vitrine de l'accueil : la lumière s'éteint puis revient, en boucle ———
+  const vctx = await browser.newContext({ ...devices['Pixel 7'] });
+  const vp = await vctx.newPage();
+  vp.on('pageerror', (e) => errors.push(e.message));
+  await vp.goto(URL_BASE);
+  await vp.waitForFunction(() => window.__kevlueur?.vitrine().lotus === 3, null, { timeout: 5000 });
+  await vp.waitForFunction(() => window.__kevlueur.vitrine().lotus === 0 && window.__kevlueur.vitrine().allumees < 5, null, { timeout: 9000 });
+  check(true, 'accueil : la vitrine s’éteint, les pierres de lune gardent leur lueur');
+  await vp.waitForFunction(() => window.__kevlueur.vitrine().cycle >= 1 && window.__kevlueur.vitrine().lotus === 3, null, { timeout: 6000 });
+  check(true, 'accueil : la vitrine se rallume au cycle suivant');
+  await vp.click('[data-action="continue"]');
+  await vp.waitForFunction(() => window.__kevlueur.screen() === 'game');
+  check(!(await vp.evaluate(() => window.__kevlueur.vitrine().active)), 'la vitrine s’arrête dès qu’on entre dans le jardin');
+  await vctx.close();
 
   // ——— Téléphone : tactile, portrait ———
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
