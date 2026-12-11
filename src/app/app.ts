@@ -21,6 +21,7 @@ import { dailyView, winDaily } from './daily';
 import { debugHooks } from './debug';
 import { bindInput } from './input';
 import { artUrl, thumb } from './thumb';
+import { showVitrine } from './vitrine';
 
 type Current = { kind: 'level'; chapter: number; level: number } | { kind: 'infinite'; n: number } | { kind: 'daily'; day: string; chapter: number };
 type Screen = 'title' | 'gardens' | 'basins' | 'settings' | 'game';
@@ -130,6 +131,7 @@ export class App {
     switch (screen) {
       case 'title':
         this.ui.innerHTML = titleScreen(this.save, dailyView(this));
+        showVitrine(this);
         break;
       case 'gardens':
         this.ui.innerHTML = gardensScreen(this.save, (k) => (this.art.get(k) ? artUrl(k) : thumb(k)));
@@ -379,10 +381,7 @@ export class App {
   }
 
   retour(a: Exclude<ActionRetour, 'quitter'>) {
-    if (a === 'fenetre') {
-      const o = this.overlay;
-      return this.action(o === 'win' ? 'after-win' : 'confirm-no');
-    }
+    if (a === 'fenetre') return this.action(this.overlay === 'win' ? 'after-win' : 'confirm-no');
     if (a === 'partie') return this.action('leave');
     this.action(a === 'jardins' ? 'gardens' : 'title');
   }

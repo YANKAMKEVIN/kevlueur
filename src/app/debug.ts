@@ -26,6 +26,14 @@ export function debugHooks(app: App, bot: boolean) {
     tileSize: () => app.renderer.tileSize,
     /** Lumière qui court (secondes restantes) et aube de la victoire (0 … 1). */
     flow: () => app.renderer.flowState,
+    /** Vitrine de l'accueil : cycle en cours, tuiles allumées, lotus ouverts. */
+    vitrine: () => app.renderer.vitrineState,
+    /** Centres des tuiles de la vitrine (coordonnées écran). */
+    vitrineTiles: () => {
+      const n = app.renderer.vitrineState.tuiles;
+      const rect = app.renderer.canvas.getBoundingClientRect();
+      return Array.from({ length: n }, (_, i) => { const p = app.renderer.tileCenter(i); return { x: rect.left + p.x, y: rect.top + p.y }; });
+    },
     /** Ouvre un bassin (parcours automatisé uniquement). */
     open: (chapter: number, level: number) => (bot ? app.openLevel(chapter, level, true) : undefined),
     /** Ouvre le bassin du jour. */
